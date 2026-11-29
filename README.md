@@ -1,6 +1,6 @@
 # SmartFinance-Max (PWA)
 
-目前版本：**v2.22.2**
+目前版本：**v2.23.0**
 
 正式網站：https://appbuilderlee2.github.io/SmartFinance-Max/
 
@@ -19,6 +19,15 @@ SmartFinance-Max 係一個為手機及桌面瀏覽器設計嘅 **local-first 個
 4. **信用卡**：管理卡片、獨立幣別、結單週期、到期日、待繳金額及年費。
 5. **錢包**：集中管理儲蓄戶口、訂閱／定期項目、儲值卡、次數卡及禮券。
 6. **設定**：分類、標籤、貨幣、外觀、提醒、私隱、資料檢查、備份及還原。
+
+## v2.23.0 後端同步
+
+- 設定頁「資料、備份與還原」新增「後端同步」：用同一個 FuelMate 共用後端備份／還原成份 JSON（`app=smartfinance-max`，獨立房間，唔會掂到 fuelmate 資料）。
+- 儲存帳目後自動備份（預設開，可關；1 秒防抖合併連續寫入），失敗唔彈窗，只喺設定頁顯示紅字；無 Token 或斷網時儲存照常。
+- Token 只存於此裝置，永遠唔會寫入備份或匯出檔案；還原沿用現有流程（先睇摘要、揀合併或取代，取代前自動下載復原備份）。
+- 注意：打完 Token 要先撳「儲存設定」先至真係存好，測試連接／備份係讀已儲存嘅 Token；提示訊息顯示喺設定頁頂。
+- 2026-11-29 首次真實備份成功（221 筆交易），後端房間已有備份。
+- 新增單元、E2E 及 build guard 測試，確保同步程式碼有跟住出 build。
 
 ## v2.22.2 安全性及 iOS 建置維護
 
@@ -51,11 +60,12 @@ SmartFinance-Max 係一個為手機及桌面瀏覽器設計嘅 **local-first 個
 - **CSV**：可用試算表查看；App 亦支援把完整 CSV 備份還原。
 - 匯入前會驗證格式、重複 ID、分類關聯、儲蓄資料及錢包顯示順序。
 - 還原可選擇合併或取代；取代前會先下載目前資料嘅復原備份。
-- **後端同步**：設定頁可輸入共用後端 URL 及 Token，手動備份／還原，或開啟儲存後自動備份；Token 只存於此裝置，唔會寫入備份。
+- **後端同步**：設定頁「後端同步」可輸入共用後端 URL 及 Token（與 FuelMate 共用同一個後端及 Token，後端以 `app=smartfinance-max` 分房存放，各自保留最新 30 份，唔會撈亂其他 App 嘅資料），手動備份／還原，或開啟儲存後自動備份；Token 只存於此裝置，唔會寫入備份。打完 Token 要先撳「儲存設定」，測試連接／備份先會用到佢。
 
 ## 安裝及更新
 
 - 直接開啟 [SmartFinance-Max](https://appbuilderlee2.github.io/SmartFinance-Max/)。
+- 建議用 GitHub Pages 版；Netlify 版（smartfinance-max.novix.loc.cc）免費計劃會喺右下角顯示「Powered by Netlify」標誌，免費熄唔到。
 - iPhone／iPad：Safari 分享按鈕 →「加至主畫面」。
 - Android／桌面 Chromium：使用瀏覽器選單嘅「安裝 App」。
 - 首次成功載入後可離線開啟；有新版本時 App 會提示重新載入。
@@ -69,7 +79,7 @@ npm run test:e2e
 npm run build
 ```
 
-目前自動化測試包括 **124 項單元／資料完整性測試**及 **70 項手機與桌面 Chromium 流程測試**。GitHub Pages 只會在測試及 production build 通過後部署。
+目前自動化測試包括 **140 項單元／資料完整性測試**及 **82 項手機與桌面 Chromium 流程測試**。GitHub Pages 只會在測試及 production build 通過後部署。
 
 ## 歷史更新
 
