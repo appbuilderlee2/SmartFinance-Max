@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  AlertTriangle, ChevronRight, CloudOff, Database, FileDown,
+  AlertTriangle, ChevronRight, CloudOff, CloudUpload, Database, FileDown,
   Wallet, Globe, Info, Palette, RefreshCw, Search, ShieldCheck, Upload, X,
 } from 'lucide-react';
 import { useData } from '../contexts/DataContext';
@@ -21,6 +21,11 @@ import { Currency } from '../types';
 import { createPinSecurity, disablePinSecurity, loadSecuritySettings, saveSecuritySettings, verifyPin, type SecuritySettings } from '../utils/security';
 import { showAppAlert, showAppChoice, showAppConfirm, showAppPrompt } from '../utils/appDialog';
 import { pinSnapshotCurrencies } from '../utils/ledgerCurrency';
+import {
+  backupToBackend, fetchLatestBackup, getAutoBackupError, getLastSync, getToken, getUrl,
+  isAutoBackupEnabled, setAutoBackupEnabled, setToken, setUrl, subscribeSyncStatus,
+  testConnection, type SyncInfo,
+} from '../utils/backendSync';
 
 type Notice = { tone: 'success' | 'warning' | 'info'; text: string } | null;
 
@@ -87,6 +92,80 @@ const Settings: React.FC = () => {
   const [preferences, setPreferences] = useState<AppPreferences>(() => loadPreferences());
   const [security, setSecurity] = useState<SecuritySettings>(() => loadSecuritySettings());
   const [biometricStatus, setBiometricStatus] = useState('檢查中…');
+  const [backendUrl, setBackendUrl] = useState(() => getUrl());
+  const [backendToken, setBackendToken] = useState(() => getToken());
+  const [backendAutoBackup, setBackendAutoBackup] = useState(() => isAutoBackupEnabled());
+  const [lastSync, setLastSync] = useState<SyncInfo | null>(() => getLastSync());
+  const [autoBackupError, setAutoBackupError] = useState(() => getAutoBackupError());
+  const [syncBusy, setSyncBusy] = useState<'test' | 'backup' | 'restore' | null>(null);
+
+  useEffect(() => subscribeSyncStatus(() => {
+    setLastSync(getLastSync());
+    setAutoBackupError(getAutoBackupError());
+  }), []);
+
+  const syncErrorText = (error: unknown): string => {
+    if (!(error instanceof Error)) return '後端錯誤';
+    switch (error.message) {
+      case 'missing_token': return '請先輸入後端 Token';
+      case 'invalid_token': return 'Token 不正確，請檢查後再試';
+      case 'invalid_url': return '後端 URL 不正確';
+      case 'backend_unreachable': return '未能連接後端，請檢查網絡或 URL';
+      case 'not_found': return '後端未有備份';
+      default: {
+        const detail = (error as { detail?: string }).detail;
+        if (detail) return `後端錯誤：${detail}`;
+        // Validation errors from the backup itself (e.g. a missing
+        // category) already carry a user-facing message.
+        return error.message || '後端錯誤，請稍後再試';
+      }
+    }
+  };
+
+  const saveBackendSettings = () => {
+    setUrl(backendUrl);
+    setToken(backendToken);
+    setAutoBackupEnabled(backendAutoBackup);
+    setNotice({ tone: 'success', text: '後端同步設定已儲存。' });
+  };
+
+  const testBackendConnection = async () => {
+    setSyncBusy('test');
+    try {
+      const health = await testConnection();
+      const count = health.apps?.['smartfinance-max']?.backups ?? 0;
+      setNotice({ tone: 'success', text: `已連接後端 v${health.version}，smartfinance-max 有 ${count} 個備份。` });
+    } catch (error) {
+      setNotice({ tone: 'warning', text: `測試連接失敗：${syncErrorText(error)}` });
+    } finally {
+      setSyncBusy(null);
+    }
+  };
+
+  const backupNow = async () => {
+    setSyncBusy('backup');
+    try {
+      const result = await backupToBackend();
+      setLastSync(getLastSync());
+      setNotice({ tone: 'success', text: `已備份到後端：${result.sync.transactions} 筆交易、${result.sync.subscriptions} 項訂閱、${result.sync.cards} 張信用卡。` });
+    } catch (error) {
+      setNotice({ tone: 'warning', text: `備份失敗：${syncErrorText(error)}` });
+    } finally {
+      setSyncBusy(null);
+    }
+  };
+
+  const restoreNow = async () => {
+    setSyncBusy('restore');
+    try {
+      const latest = await fetchLatestBackup();
+      await restoreParsedBackup(latest);
+    } catch (error) {
+      setNotice({ tone: 'warning', text: `由後端還原失敗：${syncErrorText(error)}` });
+    } finally {
+      setSyncBusy(null);
+    }
+  };
 
   const updatePreferences = (updates: Partial<AppPreferences>) => {
     const next = { ...preferences, ...updates };
@@ -280,7 +359,7 @@ const Settings: React.FC = () => {
     finance: show('finance', '帳務', '分類', '預算', '報告', '報表', '標籤', '通知', '提醒'),
     preferences: show('preferences', '個人化', '貨幣', '格式', '日期', '每週', '負數', '符號'),
     appearance: show('appearance', '外觀', '顯示', '主題', 'Fluid', '深色', '淺色', '系統'),
-    data: show('data', '資料', 'IndexedDB', '儲存', '備份', '匯出', '匯入', '還原', '完整性', 'CSV', 'JSON', '進階', '刪除'),
+    data: show('data', '資料', 'IndexedDB', '儲存', '備份', '匯出', '匯入', '還原', '完整性', 'CSV', 'JSON', '進階', '刪除', '同步', '後端'),
     update: show('update', '離線', '更新', '快取', '重新載入', '版本'),
     security: show('security', '安全', '私隱', 'PIN', '鎖定', 'Face ID', 'Touch ID', '生物認證', '切換器'),
     danger: show('data', '進階', '危險', '清除', '重置', '刪除'),
@@ -442,6 +521,25 @@ const Settings: React.FC = () => {
               <button onClick={() => void exportBackup('csv')} className="p-4 flex items-center justify-center gap-2"><FileDown size={16} />匯出 CSV</button>
               <button onClick={() => csvInputRef.current?.click()} className="p-4 flex items-center justify-center gap-2"><Upload size={16} />還原 CSV</button>
             </div></details>
+            <div className="p-4 space-y-3">
+              <div className="flex items-center gap-2"><CloudUpload size={17} /><span>後端同步</span></div>
+              <label className="block text-sm text-gray-300">後端 URL
+                <input aria-label="後端 URL" value={backendUrl} onChange={event => setBackendUrl(event.target.value)} placeholder="https://…" inputMode="url" autoComplete="off" className="mt-2 w-full sf-control rounded-lg p-2 text-white" />
+              </label>
+              <label className="block text-sm text-gray-300">後端 Token
+                <input aria-label="後端 Token" type="password" value={backendToken} onChange={event => setBackendToken(event.target.value)} placeholder="與 FuelMate 共用嘅 Token" autoComplete="off" className="mt-2 w-full sf-control rounded-lg p-2 text-white" />
+              </label>
+              <label className="flex items-center justify-between gap-3 text-sm text-gray-300"><span><span>自動備份</span><span className="block text-xs text-gray-500 mt-1">儲存帳目後自動上載備份；失敗唔會彈窗，只會喺呢度顯示。</span></span><input aria-label="自動備份" type="checkbox" checked={backendAutoBackup} onChange={event => setBackendAutoBackup(event.target.checked)} className="w-5 h-5 shrink-0" /></label>
+              <div className="grid grid-cols-2 gap-2">
+                <button disabled={syncBusy !== null} onClick={saveBackendSettings} className="rounded-lg border sf-divider py-2 text-sm disabled:opacity-60">儲存設定</button>
+                <button disabled={syncBusy !== null} onClick={() => void testBackendConnection()} className="rounded-lg border sf-divider py-2 text-sm disabled:opacity-60">{syncBusy === 'test' ? '測試中…' : '測試連接'}</button>
+                <button disabled={syncBusy !== null} onClick={() => void backupNow()} className="rounded-lg border sf-divider py-2 text-sm disabled:opacity-60">{syncBusy === 'backup' ? '備份中…' : '備份到後端'}</button>
+                <button disabled={syncBusy !== null} onClick={() => void restoreNow()} className="rounded-lg border sf-divider py-2 text-sm disabled:opacity-60">{syncBusy === 'restore' ? '還原中…' : '由後端還原'}</button>
+              </div>
+              <div className="text-xs text-gray-500">上次備份：{lastSync ? `${new Date(lastSync.at).toLocaleString()} · ${lastSync.transactions} 筆交易` : '未曾備份'}</div>
+              {autoBackupError ? <div role="alert" className="text-sm text-red-300">自動備份失敗：{syncErrorText(new Error(autoBackupError))}</div> : null}
+              <p className="text-xs text-gray-500">備份會上載成份 JSON 到你嘅後端（app=smartfinance-max），Token 只存於此裝置，唔會寫入備份或匯出檔案。</p>
+            </div>
             <div className="p-4 text-xs text-gray-400 flex gap-2"><CloudOff size={16} className="shrink-0" />資料只儲存於此裝置。還原可選擇合併或取代；操作前會自動匯出復原備份。</div>
           </div>
           <input ref={jsonInputRef} type="file" accept="application/json,.json" className="hidden" onChange={importBackup('json')} />

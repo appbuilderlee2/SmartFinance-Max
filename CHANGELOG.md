@@ -1,3 +1,10 @@
+## v2.23.0 — 後端同步
+
+- 設定頁「資料、備份與還原」新增「後端同步」：用同一個 FuelMate 共用後端備份／還原成份 JSON（app=smartfinance-max，獨立房間，唔會掂到 fuelmate 資料）。
+- 儲存帳目後自動備份（預設開，可關；1 秒防抖合併連續寫入），失敗唔彈窗，只喺設定頁顯示紅字；無 Token 或斷網時儲存照常。
+- Token 只存於此裝置，永遠唔會寫入備份或匯出檔案；還原沿用現有流程（先睇摘要、揀合併或取代，取代前自動下載復原備份）。
+- 新增單元、E2E 及 build guard 測試，確保同步程式碼有跟住出 build。
+
 ## v2.22.2 — Dependency security and reproducible iOS tooling
 
 - Update React Router to 6.30.6 to resolve advisories applicable to the current client-only app architecture. The remaining v6 audit findings require SSR hydration or untrusted navigation targets, neither of which the app uses.

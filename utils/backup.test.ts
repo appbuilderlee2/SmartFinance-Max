@@ -58,6 +58,26 @@ describe('SmartFinance backup', () => {
     expect(target.getItem('unrelated_key')).toBe('do-not-touch');
   });
 
+  it('never exports backend sync credentials, even in localStorage fallback mode', () => {
+    const source = new MemoryStorage();
+    source.setItem('smartfinance_transactions', JSON.stringify([{ ...tx, id: 'tx1' }]));
+    source.setItem('smartfinance_backend_url', 'https://backend.example');
+    source.setItem('smartfinance_backend_token', 'do-not-export');
+    source.setItem('smartfinance_backend_last_sync', '{"at":"2026-01-01"}');
+    source.setItem('smartfinance_backend_auto_backup_error', 'backend_unreachable');
+    source.setItem('smartfinance_backend_auto_backup', '1');
+
+    const backup = createBackup(source, '2.23.0');
+    expect(backup.storage.smartfinance_transactions).toContain('tx1');
+    expect(backup.storage.smartfinance_backend_token).toBeUndefined();
+    expect(backup.storage.smartfinance_backend_url).toBeUndefined();
+    expect(backup.storage.smartfinance_backend_last_sync).toBeUndefined();
+    expect(backup.storage.smartfinance_backend_auto_backup_error).toBeUndefined();
+    // The auto-backup preference is not a secret, so it stays in the backup.
+    expect(backup.storage.smartfinance_backend_auto_backup).toBe('1');
+    expect(JSON.stringify(backup)).not.toContain('do-not-export');
+  });
+
   it('round-trips the complete storage backup through CSV', () => {
     const source = new MemoryStorage();
     source.setItem('smartfinance_transactions', JSON.stringify([{ ...tx, id: 'tx1', note: 'a,b\n"c"' }]));

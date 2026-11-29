@@ -7,6 +7,19 @@ import { isWalletSectionOrder, WALLET_SECTION_ORDER_KEY } from './walletSections
 export const BACKUP_FORMAT = 'smartfinance-backup';
 export const BACKUP_VERSION = 2;
 
+// Backend sync credentials live in localStorage under these keys (see
+// utils/backendSync.ts). They must never appear in an exported backup:
+// in the localStorage fallback backend they would otherwise be collected
+// by collectAppStorage, and the backend itself rejects any payload whose
+// keys look like a token. The auto-backup preference
+// (smartfinance_backend_auto_backup) is not a secret and stays in backups.
+export const BACKEND_CREDENTIAL_KEYS = new Set([
+  'smartfinance_backend_url',
+  'smartfinance_backend_token',
+  'smartfinance_backend_last_sync',
+  'smartfinance_backend_auto_backup_error',
+]);
+
 const APP_KEY_PREFIXES = ['smartfinance_', 'sf_', 'sf.'];
 const ARRAY_KEYS = new Set([
   'smartfinance_transactions',
@@ -136,7 +149,7 @@ export function createBackupFromSnapshot(storage: Record<string, string>, appVer
     backupVersion: BACKUP_VERSION,
     appVersion,
     exportedAt: new Date().toISOString(),
-    storage: Object.fromEntries(Object.entries(storage).filter(([key]) => isAppStorageKey(key))),
+    storage: Object.fromEntries(Object.entries(storage).filter(([key]) => isAppStorageKey(key) && !BACKEND_CREDENTIAL_KEYS.has(key))),
   };
 }
 

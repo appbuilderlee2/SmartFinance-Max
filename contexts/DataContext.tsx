@@ -34,6 +34,7 @@ import { resetSecurityCache } from '../utils/security';
 import { loadCycles, migrateCreditCardCurrencies, saveCycles } from '../utils/creditCardCycleStorage';
 import { showAppAlert, showAppConfirm } from '../utils/appDialog';
 import { DEFAULT_WALLET_SECTION_ORDER, isWalletSectionOrder, normalizeWalletSectionOrder, WALLET_SECTION_ORDER_KEY, type WalletSection } from '../utils/walletSections';
+import { triggerAutoBackup } from '../utils/backendSync';
 
 export interface CreditCard {
   id: string;
@@ -209,6 +210,9 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   // Related entity changes commit in one database transaction.
+  // The first write after hydration is a no-op replay of the loaded state,
+  // so it must not trigger a backup; every later committed write does.
+  const hydratedWriteRef = useRef(false);
   useEffect(() => {
     if (!storageReady) return;
     const waiters = [...saveWaiters.current.entries()].filter(([, item]) => transactions.includes(item.row));
@@ -224,7 +228,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       smartfinance_creditcards: JSON.stringify(creditCards),
       smartfinance_currency: currency,
       smartfinance_deleted_transaction_ids: JSON.stringify(deletedIds),
-    }).then(ok => { for (const [id, waiter] of waiters) { if (saveWaiters.current.get(id) === waiter) { saveWaiters.current.delete(id); waiter.resolve(ok); } } changes.forEach(resolve => resolve(ok)); });
+    }).then(ok => { for (const [id, waiter] of waiters) { if (saveWaiters.current.get(id) === waiter) { saveWaiters.current.delete(id); waiter.resolve(ok); } } changes.forEach(resolve => resolve(ok)); if (ok) { if (hydratedWriteRef.current) triggerAutoBackup(); hydratedWriteRef.current = true; } });
   }, [storageReady, transactions, categories, budgets, subscriptions, walletItems, annualReserves, savingsAccounts, walletSectionOrder, creditCards, currency, changeRevision, deletedIds]);
 
   // Budget Spending Logic (recalculate spent whenever transactions/categories/currency change)
