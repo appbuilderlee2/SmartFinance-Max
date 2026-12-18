@@ -10,7 +10,7 @@ import { observeLocalDay } from '../utils/dayBoundary';
 import React, { createContext, useContext, useState, useEffect, useMemo, useRef } from 'react';
 import { Transaction, Category, Budget, Subscription, TransactionType, Currency, WalletItem, AnnualReserve } from '../types';
 import { RESERVES_KEY, validateReserve } from '../utils/planning';
-import { SAVINGS_KEY, SavingsAccount, SavingsEvent, validateSavings, savingsBalance } from '../utils/savings';
+import { SAVINGS_KEY, SavingsAccount, SavingsEvent, validateSavings, savingsBalance, hasSavingsHistory } from '../utils/savings';
 import { WALLET_KEY, validateWalletLedger, validateWalletPayment } from '../utils/wallet';
 import { CATEGORIES } from '../constants';
 import {
@@ -321,7 +321,8 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const saveSavingsAccount = (account: SavingsAccount) => {
     validateSavings(account);
     const old=savingsAccounts.find(a=>a.id===account.id);
-    if(old && (old.currency!==account.currency || old.openingBalance!==account.openingBalance || JSON.stringify(old.events)!==JSON.stringify(account.events))) throw new Error('請使用存入、提取或利息操作更新餘額');
+    const changesBalance = old && (old.currency !== account.currency || old.openingBalance !== account.openingBalance);
+    if(old && ((changesBalance && hasSavingsHistory(old, savingsAccounts)) || JSON.stringify(old.events)!==JSON.stringify(account.events))) throw new Error('請使用存入、提取或利息操作更新餘額');
     if(!old && account.events.length) throw new Error('新戶口不可包含紀錄');
     return persistCoreChange(()=>setSavingsAccounts(prev=>old?prev.map(a=>a.id===account.id?account:a):[...prev,account]));
   };

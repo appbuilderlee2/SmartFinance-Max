@@ -7,5 +7,38 @@ test('savings deposits and interest persist without counting deposits as income'
  await page.getByRole('button',{name:'存入',exact:true}).click();await page.getByLabel('金額',{exact:true}).fill('500');await page.getByRole('dialog').getByRole('button',{name:'儲存',exact:true}).click();await expect(page.getByRole('dialog')).toHaveCount(0);
  await page.getByRole('button',{name:'利息',exact:true}).click();await page.getByLabel('金額',{exact:true}).fill('20');await page.getByRole('dialog').getByRole('button',{name:'儲存',exact:true}).click();await expect(page.getByRole('dialog')).toHaveCount(0);
  await expect(page.getByText('A$ 5,520',{exact:true})).toBeVisible();await page.reload();await page.getByRole('button',{name:/銀行儲蓄/}).click();await expect(page.getByText('A$ 5,520',{exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'編輯戶口'}).click();
+ await expect(page.getByLabel('戶口幣別')).toBeDisabled();
+ await expect(page.getByLabel('起始結餘',{exact:true})).toBeDisabled();
+ await page.getByLabel('戶口名稱').fill('   ');
+ const save=page.getByRole('dialog').getByRole('button',{name:'儲存',exact:true});
+ await save.click();
+ await expect(page.getByRole('alert')).toContainText('請輸入戶口名稱');
+ await page.getByLabel('戶口名稱').fill('  旅行基金  ');
+ await save.click();
+ await expect(page.getByRole('heading',{name:'旅行基金'})).toBeVisible();
+ await page.reload();
+ await expect(page.getByRole('button',{name:/銀行儲蓄/})).toHaveCount(0);
+ await page.getByRole('button',{name:/旅行基金/}).click();
+ await expect(page.getByText('A$ 5,520',{exact:true})).toBeVisible();
+ await expect(page.getByText('今年利息 A$ 20')).toBeVisible();
  await page.getByRole('button',{name:'提取',exact:true}).click();await page.getByLabel('金額',{exact:true}).fill('6000');await page.getByRole('dialog').getByRole('button',{name:'儲存',exact:true}).click();await expect(page.getByRole('alert')).toContainText('餘額不足');
+});
+
+test('correct opening balance and currency before the first entry', async ({page})=>{
+ await page.goto('/#/wallet');
+ await page.getByRole('button',{name:'新增第一個儲蓄戶口'}).click();
+ const save=page.getByRole('dialog').getByRole('button',{name:'儲存',exact:true});
+ await page.getByLabel('戶口名稱').fill('假期');
+ await page.getByLabel('戶口幣別').selectOption('HKD');
+ await page.getByLabel('起始結餘',{exact:true}).fill('10');
+ await save.click();
+ await page.getByRole('button',{name:'編輯戶口'}).click();
+ await expect(page.getByLabel('戶口名稱')).toHaveValue('假期');
+ await page.getByLabel('戶口幣別').selectOption('AUD');
+ await page.getByLabel('起始結餘',{exact:true}).fill('150');
+ await save.click();
+ await expect(page.getByTestId('wallet-section-savings').locator('strong')).toHaveText('A$ 150');
+ await page.reload();
+ await expect(page.getByRole('button',{name:/假期/})).toContainText('AUD');
 });

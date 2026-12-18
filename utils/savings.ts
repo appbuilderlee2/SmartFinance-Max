@@ -27,3 +27,9 @@ export function savingsBalance(account:SavingsAccount, accounts:SavingsAccount[]
  for(const tx of savingsInterest(account,transactions)) total+=toMinorUnits(tx.amount,account.currency);
  return fromMinorUnits(total,account.currency);
 }
+
+export function hasSavingsHistory(account: SavingsAccount, accounts: SavingsAccount[]) {
+ return account.events.length > 0 || accounts.some(a =>
+  a.events.some(e => e.kind === 'transfer' && e.destinationId === account.id)
+ );
+}
