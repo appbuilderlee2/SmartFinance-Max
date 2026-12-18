@@ -33,3 +33,23 @@ test('subscription trial, custom billing, pause and restore persist', async ({ p
  await page.getByRole('button',{name:'加入日曆'}).click();
  expect((await download).suggestedFilename()).toBe('subscription-reminders.ics');
 });
+
+test('cancelled services stay in history and disappear from wallet after reload', async ({ page }) => {
+ await page.goto('/#/subscriptions');
+ await page.getByRole('button',{name:'新增訂閱',exact:true}).click();
+ await page.getByRole('button',{name:'自訂服務',exact:true}).click();
+ await page.getByLabel('訂閱名稱').fill('Archived plan');
+ await page.getByLabel('訂閱金額').fill('25');
+ await page.getByLabel('扣款日期').fill('2030-12-01');
+ await page.getByRole('button',{name:'儲存',exact:true}).click();
+ await page.getByRole('button',{name:'編輯'}).click();
+ await page.getByRole('button',{name:/詳細資訊/}).click();
+ await page.getByLabel('訂閱狀態',{exact:true}).selectOption('cancelled');
+ await page.getByRole('button',{name:'更新',exact:true}).click();
+ await page.getByRole('button',{name:'已取消',exact:true}).click();
+ await expect(page.getByText('Archived plan',{exact:true})).toBeVisible();
+ await page.goto('/#/wallet');
+ await page.reload();
+ await expect(page.getByTestId('wallet-section-subscriptions')).toBeVisible();
+ await expect(page.getByText('Archived plan',{exact:true})).toHaveCount(0);
+});

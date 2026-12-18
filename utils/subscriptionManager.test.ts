@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { Currency, Subscription, TransactionType } from '../types';
 import { processDueSubscriptions } from './subscriptionProcessing';
-import { subscriptionForecast, subscriptionMonthly } from './subscriptionSchedule';
+import { subscriptionForecast, subscriptionMonthly, nextChargeDate, subscriptionAmount, completedOneOff } from './subscriptionSchedule';
 import { subscriptionCalendar } from './subscriptionCalendar';
 import { createBackupFromSnapshot, parseBackupJson } from './backup';
 const base: Subscription = { id:'s', name:'Service', amount:10, currency:Currency.AUD, billingCycle:'Monthly', nextBillingDate:'2026-01-31', recordingMode:'auto', status:'active' };
@@ -36,4 +36,18 @@ test('calendar exports and backups preserve subscription features',()=>{
  expect(JSON.parse(parseBackupJson(JSON.stringify(backup)).storage.smartfinance_subscriptions)[0]).toEqual(s);
  expect(subscriptionCalendar(s,new Date(2026,0,1))).toContain('BEGIN:VALARM');
  expect(subscriptionCalendar({...s,status:'cancelled'},new Date(2026,0,1))).not.toContain('BEGIN:VEVENT');
+});
+
+test('trial extension and scheduled price agree with posted entries and retain original anchor', () => {
+ const plan = { ...base, trialEndDate:'2026-02-12', priceChange:{ amount:16, effectiveDate:'2026-02-01' } };
+ expect(nextChargeDate(plan)).toBe('2026-02-12');
+ expect(subscriptionAmount(plan, nextChargeDate(plan))).toBe(16);
+ const forecast = subscriptionForecast(plan, '2026-01-01', '2026-04-30');
+ expect(forecast.map(row => row.date)).toEqual(['2026-02-12','2026-03-31','2026-04-30']);
+ expect(process(plan).transactions.map(({date, amount}) => ({ date, amount }))).toEqual(forecast);
+});
+test('only hide a one-off after its final charge', () => {
+ const plan = { ...base, autoRenewal:false };
+ expect(completedOneOff(plan)).toBe(false);
+ expect(completedOneOff(process(plan).subscriptions[0])).toBe(true);
 });

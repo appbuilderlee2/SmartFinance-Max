@@ -1,6 +1,6 @@
 # SmartFinance-Max (PWA)
 
-目前版本：**v2.23.0**
+目前版本：**v2.24.0**
 
 正式網站：https://appbuilderlee2.github.io/SmartFinance-Max/
 

@@ -3,6 +3,11 @@ import { parseLocalYMD, toLocalYMD } from './date';
 
 export const subscriptionActive = (s: Subscription) => (!s.status || s.status === 'active') && Boolean(s.nextBillingDate);
 export const subscriptionAmount = (s: Subscription, day: string) => s.priceChange && day >= s.priceChange.effectiveDate ? s.priceChange.amount : s.amount;
+export const nextChargeDate = (s: Subscription) =>
+  s.nextBillingDate && s.trialEndDate && s.trialEndDate > s.nextBillingDate ? s.trialEndDate : s.nextBillingDate;
+
+export const completedOneOff = (s: Subscription) => s.autoRenewal === false && !s.nextBillingDate;
+
 export function advanceSubscriptionDate(date: Date, s: Subscription): Date {
   const next = new Date(date);
   const count = Math.max(1, Math.min(365, Math.floor(s.intervalCount || 1)));
@@ -14,11 +19,10 @@ export function advanceSubscriptionDate(date: Date, s: Subscription): Date {
 }
 export function subscriptionForecast(s: Subscription, from: string, end: string): { date: string; amount: number }[] {
   if (!subscriptionActive(s)) return [];
-  let date = parseLocalYMD(s.nextBillingDate);
+  let date = parseLocalYMD(nextChargeDate(s)) || parseLocalYMD(s.nextBillingDate);
   if (!date) return [];
-  if (s.trialEndDate && s.trialEndDate > s.nextBillingDate) date = parseLocalYMD(s.trialEndDate) || date;
   const rows: { date: string; amount: number }[] = [];
-  const schedule = { ...s, billingAnchorDay: s.billingAnchorDay || date.getDate() };
+  const schedule = { ...s, billingAnchorDay: s.billingAnchorDay || parseLocalYMD(s.nextBillingDate)?.getDate() || date.getDate() };
   for (let i = 0; i < 5000 && toLocalYMD(date) <= end; i++) {
     const day = toLocalYMD(date);
     if (day >= from && (!s.trialEndDate || day >= s.trialEndDate)) rows.push({ date: day, amount: subscriptionAmount(s, day) });
