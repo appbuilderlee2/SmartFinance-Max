@@ -27,6 +27,7 @@ import { makeId } from '../utils/id';
 import { ensureSchemaVersion } from '../utils/storageVersion';
 import { parseDate, isSameMonth, toLocalYMD } from '../utils/date';
 import { canUseReplacement, getCategoryUsage, reassignCategoryReferences } from '../utils/categoryIntegrity';
+import { canLinkCharge, linkedSchedule } from '../utils/subscriptionSchedule';
 import { processDueSubscriptions } from '../utils/subscriptionProcessing';
 import { fromMinorUnits, toMinorUnits } from '../utils/money';
 import { processDueRecurringTransactions, removeRecurringOccurrence, editRecurringTransactions } from '../utils/recurringTransactions';
@@ -106,7 +107,7 @@ interface DataContextType {
   addSubscription: (sub: Omit<Subscription, 'id'>) => void;
   saveSubscription: (sub: Subscription) => Promise<void>;
   removeSubscription: (id: string) => Promise<void>;
-  linkSubscription: (id: string, transactionId: string, nextDate: string) => Promise<void>;
+  linkSubscription: (id: string, transactionId: string) => Promise<void>;
   updateSubscription: (id: string, updates: Partial<Subscription>) => void;
   deleteSubscription: (id: string) => void;
   getCategory: (id: string) => Category | undefined;
@@ -440,13 +441,14 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
   const saveSubscription = (sub: Subscription) => persistCoreChange(() => setSubscriptions(previous => previous.some(s => s.id === sub.id) ? previous.map(s => s.id === sub.id ? sub : s) : [...previous, sub]));
   const removeSubscription = (id: string) => persistCoreChange(() => deleteSubscription(id));
-  const linkSubscription = async (id: string, transactionId: string, nextDate: string) => {
+  const linkSubscription = async (id: string, transactionId: string) => {
     const sub = subscriptions.find(s => s.id === id);
     const tx = transactions.find(t => t.id === transactionId);
-    if (!sub || !tx || tx.type !== TransactionType.EXPENSE || tx.subscriptionId || tx.walletItemId) throw new Error('帳目已連結或不存在');
+    if (!sub || !tx || !canLinkCharge(sub, tx, currency)) throw new Error('請重新選擇同幣別、同金額的未連結支出');
+    const schedule = linkedSchedule(sub);
     return persistCoreChange(() => {
-    setTransactions(previous => previous.map(t => t.id === transactionId ? { ...t, subscriptionId: id, subscriptionOccurrenceDate: sub.nextBillingDate } : t));
-    setSubscriptions(previous => previous.map(s => s.id === id ? { ...s, billingAnchorDay: s.billingAnchorDay || parseDate(sub.nextBillingDate)?.getDate(), lastProcessedDate: sub.nextBillingDate, nextBillingDate: nextDate } : s));
+      setTransactions(previous => previous.map(t => t.id === transactionId ? { ...t, subscriptionId: id, subscriptionOccurrenceDate: schedule.lastProcessedDate } : t));
+      setSubscriptions(previous => previous.map(s => s.id === id ? { ...s, ...schedule } : s));
     });
   };
 

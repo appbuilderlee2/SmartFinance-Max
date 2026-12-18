@@ -121,3 +121,13 @@ describe('subscription processing', () => {
     ]);
   });
 });
+
+it('keeps separate subscriptions with identical service, date and price and consumes a legacy match once',()=>{
+ const plan={name:'Music',amount:10,billingCycle:'Monthly' as const,nextBillingDate:'2026-10-01'};
+ let n=0;
+ const input={subscriptions:['a','b'].map(id=>({...plan,id})),categories,defaultCurrency:Currency.AUD,today:new Date(2026,9,1),makeTransactionId:()=>String(++n)};
+ const posted=processDueSubscriptions({...input,transactions:[]}).transactions;
+ expect(posted.map(t=>t.subscriptionId)).toEqual(['a','b']);
+ expect(processDueSubscriptions({...input,transactions:posted}).transactions).toHaveLength(0);
+ expect(processDueSubscriptions({...input,transactions:[{...posted[0],subscriptionId:undefined}]}).transactions).toHaveLength(1);
+});

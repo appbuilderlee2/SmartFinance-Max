@@ -26,6 +26,7 @@ export function processDueSubscriptions(input: ProcessInput): ProcessResult {
   const todayYmd = toLocalYMD(input.today || new Date());
   const generated: Transaction[] = [];
   let changed = false;
+  const matchedLegacy = new Set<string>();
 
   const expenseCategories = input.categories.filter((item) => item.type === TransactionType.EXPENSE);
   const pickCategoryId = (subscription: Subscription) => {
@@ -55,18 +56,15 @@ export function processDueSubscriptions(input: ProcessInput): ProcessResult {
       if (subscription.trialEndDate && dueYmd < subscription.trialEndDate) { const trialEnd = parseLocalYMD(subscription.trialEndDate); if (!trialEnd) break; nextDate = trialEnd; continue; }
       if (!lastProcessed || lastProcessed < dueYmd) {
         const note = `訂閱：${subscription.name}`;
-        const exists = [...input.transactions, ...generated].some((transaction) => {
-          const sameDate = (transaction.subscriptionOccurrenceDate || transactionYmd(transaction)) === dueYmd;
-          return transaction.type === TransactionType.EXPENSE && sameDate && (
-            transaction.subscriptionId === subscription.id
-            || (
-              transaction.amount === subscriptionAmount(subscription, dueYmd)
-              && transaction.note === note
-              && ((transaction.currency as Currency) || input.defaultCurrency) === subscriptionCurrency
-            )
-          );
-        });
-        if (!exists) {
+        const sameOccurrence = (tx: Transaction) => tx.type === TransactionType.EXPENSE
+          && (tx.subscriptionOccurrenceDate || transactionYmd(tx)) === dueYmd;
+        const linked = input.transactions.some(tx => tx.subscriptionId === subscription.id && sameOccurrence(tx));
+        // A legacy row without an ID can cover only one subscription.
+        const legacy = !linked && input.transactions.find(tx => !tx.subscriptionId && !matchedLegacy.has(tx.id)
+          && tx.note === note && tx.amount === subscriptionAmount(subscription, dueYmd)
+          && (tx.currency || input.defaultCurrency) === subscriptionCurrency && sameOccurrence(tx));
+        if (legacy) matchedLegacy.add(legacy.id);
+        if (!linked && !legacy) {
           generated.push({
             id: input.makeTransactionId(),
             amount: subscriptionAmount(subscription, dueYmd),

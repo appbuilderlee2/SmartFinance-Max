@@ -7,7 +7,7 @@ import { parseLocalYMD, parseDate, toLocalYMD } from '../utils/date';
 import { parseMoneyInput } from '../utils/money';
 import { makeId } from '../utils/id';
 import { showAppConfirm } from '../utils/appDialog';
-import { advanceSubscriptionDate, subscriptionAmount, subscriptionForecast } from '../utils/subscriptionSchedule';
+import { canLinkCharge, nextChargeDate, subscriptionActive, subscriptionForecast } from '../utils/subscriptionSchedule';
 import { useVisibleViewport } from '../components/useVisibleViewport';
 import SubscriptionServicePicker from '../components/SubscriptionServicePicker';
 import SubscriptionServiceIcon from '../components/SubscriptionServiceIcon';
@@ -53,7 +53,7 @@ const AddSubscription: React.FC = () => {
   const today = toLocalYMD(new Date());
   const active = !form.status || form.status === 'active';
   const expenseCategories = categories.filter(c => c.type === TransactionType.EXPENSE);
-  const candidates = original ? transactions.filter(t => t.type === TransactionType.EXPENSE && !t.subscriptionId && !t.walletItemId && (t.currency || currency) === unit && t.amount === subscriptionAmount(original, original.nextBillingDate)).slice(0,50) : [];
+  const candidates = original ? transactions.filter(t => canLinkCharge(original, t, currency)) : [];
   const run = async (action: () => Promise<void>) => { if (busy) return; setBusy(true); setError(''); try { await action(); } catch (e) { setError(e instanceof Error ? e.message : '未能儲存，請重試'); } finally { setBusy(false); } };
   const save = () => run(async () => {
     const value = parseMoneyInput(amount, unit);
@@ -112,7 +112,7 @@ const AddSubscription: React.FC = () => {
         <div className="border-t border-white/10 pt-4"><p className="text-sm mb-2">預定改價</p><input aria-label="新價格" className="sf-field w-full" inputMode="decimal" value={price} onChange={e => setPrice(e.target.value)} placeholder="新價格（留空不設定）" />{price && <input aria-label="改價生效日" type="date" className="sf-field mt-2 w-full" value={priceDate} onChange={e => setPriceDate(e.target.value)} />}</div>
       </div>}
       {original && <details className="sf-panel p-4"><summary>付款歷史 · {transactions.filter(t => t.subscriptionId === id).length} 筆</summary><div className="mt-3 space-y-2 text-sm">{transactions.filter(t => t.subscriptionId === id).sort((a,b) => b.date.localeCompare(a.date)).slice(0,30).map(t => <div key={t.id} className="sf-control p-3 rounded-xl">{toLocalYMD(parseDate(t.date)!)} · {t.currency} {t.amount}</div>)}</div>
-        {original.nextBillingDate && <div className="mt-4 space-y-2"><label className="text-sm">連結本期現有支出<select aria-label="連結現有支出" className="sf-field w-full mt-2" value={linkId} onChange={e => setLinkId(e.target.value)}><option value="">選擇同幣別、同金額支出</option>{candidates.map(t => <option key={t.id} value={t.id}>{toLocalYMD(parseDate(t.date)!)} · {t.note || '未填備註'} · {t.amount}</option>)}</select></label><button disabled={!linkId} className="sf-control p-3 rounded-xl w-full" onClick={() => run(async () => { if (!await showAppConfirm(`連結至 ${original.nextBillingDate} 這一期，並移至下一期。未儲存的編輯不會套用。`, { title: '連結支出', confirmLabel: '確認連結' })) return; const date = parseLocalYMD(original.nextBillingDate)!; await linkSubscription(original.id, linkId, original.autoRenewal === false ? '' : toLocalYMD(advanceSubscriptionDate(date, { ...original, billingAnchorDay: original.billingAnchorDay || date.getDate() }))); navigate('/subscriptions', { replace: true }); })}>連結現有支出</button></div>}
+        {subscriptionActive(original) && <div className="mt-4 space-y-2"><label className="text-sm">連結本期現有支出<select aria-label="連結現有支出" className="sf-field w-full mt-2" value={linkId} onChange={e => setLinkId(e.target.value)}><option value="">選擇同幣別、同金額支出</option>{candidates.map(t => <option key={t.id} value={t.id}>{toLocalYMD(parseDate(t.date)!)} · {t.note || '未填備註'} · {t.amount}</option>)}</select></label><button disabled={!linkId} className="sf-control p-3 rounded-xl w-full" onClick={() => run(async () => { if (!await showAppConfirm(`連結至 ${nextChargeDate(original)} 這一期，並移至下一期。未儲存的編輯不會套用。`, { title: '連結支出', confirmLabel: '確認連結' })) return; await linkSubscription(original.id, linkId); navigate('/subscriptions', { replace: true }); })}>連結現有支出</button></div>}
       </details>}
       {original && <button className="w-full p-3 text-red-400" onClick={() => run(async () => { if (!await showAppConfirm('保留已有支出，停止往後記帳。', { title: '刪除訂閱？', confirmLabel: '刪除訂閱', destructive: true })) return; await removeSubscription(original.id); navigate('/subscriptions', { replace: true }); })}>刪除訂閱</button>}
     </fieldset>

@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { Currency, Subscription, TransactionType } from '../types';
 import { processDueSubscriptions } from './subscriptionProcessing';
-import { subscriptionForecast, subscriptionMonthly, nextChargeDate, subscriptionAmount, completedOneOff } from './subscriptionSchedule';
+import { canLinkCharge, linkedSchedule, subscriptionForecast, subscriptionMonthly, nextChargeDate, subscriptionAmount, completedOneOff } from './subscriptionSchedule';
 import { subscriptionCalendar } from './subscriptionCalendar';
 import { createBackupFromSnapshot, parseBackupJson } from './backup';
 const base: Subscription = { id:'s', name:'Service', amount:10, currency:Currency.AUD, billingCycle:'Monthly', nextBillingDate:'2026-01-31', recordingMode:'auto', status:'active' };
@@ -50,4 +50,15 @@ test('only hide a one-off after its final charge', () => {
  const plan = { ...base, autoRenewal:false };
  expect(completedOneOff(plan)).toBe(false);
  expect(completedOneOff(process(plan).subscriptions[0])).toBe(true);
+});
+test('linking uses saved currency and the effective post-trial price and billing date',()=>{
+ const plan={...base,trialEndDate:'2026-03-12',priceChange:{amount:16,effectiveDate:'2026-02-01'}};
+ const tx=process(plan).transactions[0];
+ const expense={...tx,subscriptionId:undefined};
+ expect(canLinkCharge(plan,expense,Currency.HKD)).toBe(true);
+ expect(canLinkCharge(plan,{...expense,currency:Currency.HKD},Currency.HKD)).toBe(false);
+ expect(canLinkCharge(plan,{...expense,amount:10},Currency.HKD)).toBe(false);
+ expect(canLinkCharge({...plan,status:'cancelled'},expense,Currency.HKD)).toBe(false);
+ expect(linkedSchedule(plan)).toEqual({lastProcessedDate:'2026-03-12',nextBillingDate:'2026-04-30',billingAnchorDay:31});
+ expect(linkedSchedule({...plan,autoRenewal:false}).nextBillingDate).toBe('');
 });

@@ -2,7 +2,7 @@ import { parseDate, parseLocalYMD } from './date';
 import { pinSnapshotCurrencies } from './ledgerCurrency';
 import { validateWalletItem, validateWalletLedger, WALLET_KEY } from './wallet';
 import { RESERVES_KEY, validateReserve } from './planning';
-import { SAVINGS_KEY, validateSavings } from './savings';
+import { SAVINGS_KEY, validateSavings, type SavingsAccount } from './savings';
 import { isWalletSectionOrder, WALLET_SECTION_ORDER_KEY } from './walletSections';
 export const BACKUP_FORMAT = 'smartfinance-backup';
 export const BACKUP_VERSION = 2;
@@ -303,6 +303,15 @@ export function parseBackupCsv(text: string): SmartFinanceBackup {
 
 export function validateBackupSnapshot(storage: Record<string, string>): void {
   Object.entries(storage).forEach(([key, value]) => validateStoredValue(key, value));
+  const accounts: SavingsAccount[] = JSON.parse(storage[SAVINGS_KEY] || '[]');
+  const units = new Map(accounts.map(a => [a.id, a.currency]));
+  for (const account of accounts) {
+    for (const event of account.events) {
+      if (event.kind === 'transfer' && units.get(event.destinationId!) !== account.currency) {
+        throw new Error('儲蓄轉帳的轉入戶口不存在或幣別不符');
+      }
+    }
+  }
   validateWalletLedger(JSON.parse(storage[WALLET_KEY] || '[]'), JSON.parse(storage.smartfinance_transactions || '[]'));
   const categories = storage.smartfinance_categories ? JSON.parse(storage.smartfinance_categories) : null;
   if (categories) {

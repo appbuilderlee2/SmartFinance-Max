@@ -1,4 +1,4 @@
-import { Subscription } from '../types';
+import { Currency, Subscription, Transaction, TransactionType } from '../types';
 import { parseLocalYMD, toLocalYMD } from './date';
 
 export const subscriptionActive = (s: Subscription) => (!s.status || s.status === 'active') && Boolean(s.nextBillingDate);
@@ -42,4 +42,21 @@ export function subscriptionMonthly(s: Subscription, today: string): number {
 }
 export function subscriptionCycleLabel(s: Subscription): string {
   return s.billingCycle === 'Custom' ? `每 ${s.intervalCount || 1} ${s.intervalUnit === 'days' ? '日' : '個月'}` : ({ Monthly: '每月', Yearly: '每年', Weekly: '每週', BiWeekly: '每兩週' }[s.billingCycle]);
+}
+
+export function canLinkCharge(s: Subscription, tx: Transaction, fallback: Currency) {
+  return subscriptionActive(s) && tx.type === TransactionType.EXPENSE && !tx.subscriptionId && !tx.walletItemId
+    && (tx.currency || fallback) === (s.currency || fallback)
+    && tx.amount === subscriptionAmount(s, nextChargeDate(s));
+}
+
+export function linkedSchedule(s: Subscription) {
+  const lastProcessedDate = nextChargeDate(s);
+  const date = parseLocalYMD(lastProcessedDate);
+  const initial = parseLocalYMD(s.nextBillingDate);
+  if (!date || !initial) throw new Error('扣款日期不正確');
+  const billingAnchorDay = s.billingAnchorDay || initial.getDate();
+  const nextBillingDate = s.autoRenewal === false ? '' :
+    toLocalYMD(advanceSubscriptionDate(date, { ...s, billingAnchorDay }));
+  return { lastProcessedDate, billingAnchorDay, nextBillingDate };
 }
