@@ -124,3 +124,41 @@ test('wallet sections can be reordered and keep their order after reload', async
  await expect(page.locator('[data-testid="wallet-section-savings"]')).toBeVisible();
  await expect(page.locator('[data-testid="wallet-section-cards"]')).toHaveCount(0);
 });
+
+for (const kind of ['儲值卡','次數卡','禮券']) {
+ test(kind+' keeps edits on reload and protects used balances', async ({page})=>{
+  await page.goto('/#/wallet');
+  await createCard(page,kind,'原名','10');
+  const edit=page.getByRole('button',{name:'編輯卡券'});
+  const amount=page.getByLabel(kind==='儲值卡'?'現有餘額':'現有數量');
+  const currency=page.getByLabel('幣別',{exact:true});
+  const save=page.getByRole('button',{name:'儲存卡券'});
+  const dialog=page.getByRole('dialog');
+  await edit.click();
+  await page.getByLabel('名稱',{exact:true}).fill('新名稱');
+  await currency.selectOption('AUD');
+  await amount.fill('15');
+  await save.click();
+  await expect(dialog).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole('heading',{name:'新名稱'})).toBeVisible();
+  await edit.click();
+  await expect(amount).toHaveValue('15');
+  await expect(currency).toHaveValue('AUD');
+  await save.click();
+  await expect(dialog).toHaveCount(0);
+  await page.getByRole('button',{name:kind==='儲值卡'?'增值':'使用',exact:true}).click();
+  if(kind==='儲值卡') await page.getByLabel('增值金額').fill('5');
+  await page.getByRole('button',{name:'確認',exact:true}).click();
+  await expect(dialog).toHaveCount(0);
+  await edit.click();
+  await expect(currency).toBeDisabled();
+  await expect(amount).toHaveCount(0);
+  await page.getByLabel('名稱',{exact:true}).fill('使用後改名');
+  await save.click();
+  await expect(dialog).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole('heading',{name:'使用後改名'})).toBeVisible();
+  await expect(page.locator('.sf-wallet-balance strong')).toContainText(kind==='儲值卡'?'20':'14');
+ });
+}

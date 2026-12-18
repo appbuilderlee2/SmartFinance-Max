@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Currency, Transaction, TransactionType, WalletItem } from '../types';
-import { validateWalletItem, validateWalletLedger, validateWalletPayment, walletBalance, walletStatus } from './wallet';
+import { hasWalletHistory, validateWalletItem, validateWalletLedger, validateWalletPayment, walletBalance, walletStatus } from './wallet';
 import { backupToCsv, parseBackupCsv, parseBackupJson, mergeBackupSnapshots } from './backup';
 const card: WalletItem = { id: 'card', name: '超市卡', kind: 'stored', currency: Currency.HKD, openingBalance: 100, notes: '', events: [{ id:'topup', kind:'add', amount:20, date:'2026-10-01', note:'' }] };
 const tx: Transaction = { id:'tx', type:TransactionType.EXPENSE, categoryId:'food', currency:Currency.HKD, amount:30, date:'2026-10-02', note:'晚餐', walletItemId:card.id };
@@ -50,4 +50,12 @@ describe('wallet ledger', () => {
  it('rejects merging independently valid backups if their combined spends overdraw', () => {
   expect(() => mergeBackupSnapshots(snapshot([card],[{...tx,amount:80}]).storage,snapshot([card],[{...tx,id:'other',amount:80}]).storage)).toThrow('不足');
  });
+});
+
+it('protects opening values for top-ups and linked spending independently', () => {
+ const unused = {...card, events:[]};
+ expect(hasWalletHistory(unused,[])).toBe(false);
+ expect(hasWalletHistory(card,[])).toBe(true);
+ expect(hasWalletHistory(unused,[tx])).toBe(true);
+ expect(hasWalletHistory(unused,[{...tx,walletItemId:'other'}])).toBe(false);
 });

@@ -115,7 +115,8 @@ const CreditCardManager: React.FC<{ embedded?: boolean; editId?: string; adding?
     const handleSave = async () => {
         if (saving) return;
         setSaveError('');
-        if (!formData.name) {
+        const name = formData.name?.trim();
+        if (!name) {
             void showAppAlert('請填寫卡片名稱');
             return;
         }
@@ -125,10 +126,10 @@ const CreditCardManager: React.FC<{ embedded?: boolean; editId?: string; adding?
         if (editingId) {
             const existing = creditCards.find(card => card.id === editingId);
             if (!existing) throw new Error('找不到信用卡，請重新開啟');
-            await saveCreditCardChange({ ...existing, ...formData });
+            await saveCreditCardChange({ ...existing, ...formData, name });
         } else {
             const newCard = {
-                ...formData,
+                ...formData, name,
                 id: pendingCardId.current || (pendingCardId.current = makeId('card'))
             } as CreditCardType;
 

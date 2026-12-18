@@ -11,7 +11,7 @@ import React, { createContext, useContext, useState, useEffect, useMemo, useRef 
 import { Transaction, Category, Budget, Subscription, TransactionType, Currency, WalletItem, AnnualReserve } from '../types';
 import { RESERVES_KEY, validateReserve } from '../utils/planning';
 import { SAVINGS_KEY, SavingsAccount, SavingsEvent, validateSavings, savingsBalance, hasSavingsHistory } from '../utils/savings';
-import { WALLET_KEY, validateWalletLedger, validateWalletPayment } from '../utils/wallet';
+import { WALLET_KEY, hasWalletHistory, validateWalletLedger, validateWalletPayment } from '../utils/wallet';
 import { CATEGORIES } from '../constants';
 import {
   clearStorageData, flushStorage, retryStorage, getSaveStatus,
@@ -309,7 +309,11 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
   const saveWalletItem = (item: WalletItem) => {
     const previous = walletItems.find(entry => entry.id === item.id);
-    if (previous && (previous.kind !== item.kind || previous.currency !== item.currency || previous.openingBalance !== item.openingBalance)) throw new Error('已有卡券不可更改類型、幣別或起始餘額');
+    if (previous && previous.kind !== item.kind) throw new Error('不可更改卡券類型');
+    if (previous && (previous.currency !== item.currency || previous.openingBalance !== item.openingBalance)
+      && (hasWalletHistory(previous, transactions) || item.events.length)) {
+      throw new Error('卡券已有紀錄，不可更改幣別、起始餘額或數量');
+    }
     const next = previous ? walletItems.map(entry => entry.id === item.id ? item : entry) : [...walletItems, item];
     validateWalletLedger(next, transactions);
     return persistCoreChange(() => setWalletItems(next));

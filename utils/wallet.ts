@@ -50,3 +50,7 @@ export function validateWalletPayment(row: Transaction, items: WalletItem[], tra
   if (!date) throw new Error('交易日期不正確');
   if (item.expiresOn && toLocalYMD(date) > item.expiresOn && (!original || original.date !== row.date || original.walletItemId !== row.walletItemId || original.amount !== row.amount)) throw new Error('交易日期已超過卡券到期日');
 }
+
+export function hasWalletHistory(item: WalletItem, transactions: Transaction[]) {
+  return item.events.length > 0 || transactions.some(tx => tx.walletItemId === item.id);
+}

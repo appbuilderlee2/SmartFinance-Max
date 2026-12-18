@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, ListOrdered, Plus, Search, Pencil } from 'lucide-react';
 import { useData } from '../contexts/DataContext';
 import { Currency, WalletItem } from '../types';
-import { walletBalance, walletStatus, walletLabels, walletIcons } from '../utils/wallet';
+import { hasWalletHistory, walletBalance, walletStatus, walletLabels, walletIcons } from '../utils/wallet';
 import { formatMoney, parseMoneyInput } from '../utils/money';
 import { parseLocalYMD, toLocalYMD, parseDate } from '../utils/date';
 import { makeId } from '../utils/id';
@@ -66,7 +66,7 @@ export default function Wallet() {
       {!visible.length && <div className="sf-wallet-empty sf-sub-group">{walletItems.length ? '沒有符合條件的卡券' : '儲值卡、次數卡及禮券放喺呢度'}<button className="text-primary" onClick={() => openSheet('choose')}>新增</button></div>}</section> : null,
   };
   return <main className="sf-wallet sf-hub-page">
-    <header className="sf-wallet-header">{selected ? <><button aria-label="返回錢包" onClick={() => { setParams({}); setError(''); }}><ChevronLeft /></button><h1>{selected.name}</h1><button aria-label="編輯卡券" onClick={() => openSheet('edit')}><Pencil size={22} /></button></> : <><h1 className="sf-page-title">錢包</h1><button aria-label="新增錢包項目" onClick={() => openSheet('choose')}><Plus /></button></>}</header>
+    <header className="sf-wallet-header">{selected ? <><button aria-label="返回錢包" onClick={() => { setParams({}); setError(''); }}><ChevronLeft /></button><h1>{selected.name}</h1><button aria-label="編輯卡券" onClick={() => openSheet('edit')}><Pencil size={18} /><span className="ml-1 text-sm">編輯</span></button></> : <><h1 className="sf-page-title">錢包</h1><button aria-label="新增錢包項目" onClick={() => openSheet('choose')}><Plus /></button></>}</header>
     {error && !sheet && <p role="alert" className="sf-entry-error">{error}</p>}
     {params.get('id') && !selected && <p role="status">卡券已移除<button className="text-primary p-3" onClick={() => setParams({})}>返回錢包</button></p>}
     {selected ? <>
@@ -94,6 +94,8 @@ export default function Wallet() {
 }
 
 function WalletForm({ original, kind, currency, busy, onSave, onError }: { original?: WalletItem; kind: Kind; currency: Currency; busy: boolean; onSave: (item: WalletItem) => void; onError: (message: string) => void }) {
+  const { transactions } = useData();
+  const locked = !!original && hasWalletHistory(original, transactions);
   const id = useRef(original?.id || makeId('wallet'));
   const [name, setName] = useState(original?.name || '');
   const [unit, setUnit] = useState(original?.currency || currency);
@@ -110,8 +112,9 @@ function WalletForm({ original, kind, currency, busy, onSave, onError }: { origi
   };
   return <form onSubmit={submit}><fieldset disabled={busy} className="sf-wallet-form">
     <label>名稱<input autoComplete="off" className="sf-field" value={name} onChange={e => setName(e.target.value)} placeholder={kind === 'stored' ? '例如超市禮品卡' : kind === 'count' ? '例如游泳十次卡' : '例如餐飲禮券'} /></label>
-    <label>幣別<select aria-label="幣別" className="sf-field" disabled={!!original} value={unit} onChange={e => setUnit(e.target.value as Currency)}>{Object.values(Currency).map(code => <option key={code}>{code}</option>)}</select></label>
-    {!original && <label>{kind === 'stored' ? '現有餘額' : '現有數量'}<input className="sf-field" inputMode={kind === 'stored' ? 'decimal' : 'numeric'} value={amount} onChange={e => setAmount(e.target.value)} /></label>}
+    <label>幣別<select aria-label="幣別" className="sf-field" disabled={locked} value={unit} onChange={e => setUnit(e.target.value as Currency)}>{Object.values(Currency).map(code => <option key={code}>{code}</option>)}</select></label>
+    {locked ? <small>已有紀錄，幣別及起始{kind === 'stored' ? '餘額' : '數量'}已鎖定。仍可修改名稱、到期日及備註。</small>
+      : <label>{kind === 'stored' ? '現有餘額' : '現有數量'}<input className="sf-field" inputMode={kind === 'stored' ? 'decimal' : 'numeric'} value={amount} onChange={e => setAmount(e.target.value)} /></label>}
     {kind === 'voucher' && <label>每張面額（可留空）<input className="sf-field" inputMode="decimal" value={face} onChange={e => setFace(e.target.value)} /></label>}
     <label>到期日（可留空）<input className="sf-field" type="date" value={expires} onChange={e => setExpires(e.target.value)} /></label>
     <label>備註<input className="sf-field" value={notes} onChange={e => setNotes(e.target.value)} /></label>
