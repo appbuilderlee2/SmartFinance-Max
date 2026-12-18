@@ -16,6 +16,7 @@ test('savings deposits and interest persist without counting deposits as income'
  await expect(page.getByRole('alert')).toContainText('請輸入戶口名稱');
  await page.getByLabel('戶口名稱').fill('  旅行基金  ');
  await save.click();
+ await expect(page.getByRole('dialog')).toHaveCount(0);
  await expect(page.getByRole('heading',{name:'旅行基金'})).toBeVisible();
  await page.reload();
  await expect(page.getByRole('button',{name:/銀行儲蓄/})).toHaveCount(0);
@@ -38,6 +39,7 @@ test('correct opening balance and currency before the first entry', async ({page
  await page.getByLabel('戶口幣別').selectOption('AUD');
  await page.getByLabel('起始結餘',{exact:true}).fill('150');
  await save.click();
+ await expect(page.getByRole('dialog')).toHaveCount(0);
  await expect(page.getByTestId('wallet-section-savings').locator('strong')).toHaveText('A$ 150');
  await page.reload();
  await expect(page.getByRole('button',{name:/假期/})).toContainText('AUD');
