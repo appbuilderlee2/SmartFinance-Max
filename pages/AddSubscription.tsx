@@ -4,10 +4,11 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useData } from '../contexts/DataContext';
 import { Currency, Subscription, TransactionType } from '../types';
 import { parseLocalYMD, parseDate, toLocalYMD } from '../utils/date';
-import { parseMoneyInput } from '../utils/money';
+import { formatMoney, sumMoney, parseMoneyInput } from '../utils/money';
 import { makeId } from '../utils/id';
 import { showAppConfirm } from '../utils/appDialog';
-import { canLinkCharge, nextChargeDate, subscriptionActive, subscriptionForecast } from '../utils/subscriptionSchedule';
+import { canLinkCharge, nextChargeDate, subscriptionActive } from '../utils/subscriptionSchedule';
+import { processDueSubscriptions } from '../utils/subscriptionProcessing';
 import { useVisibleViewport } from '../components/useVisibleViewport';
 import SubscriptionServicePicker from '../components/SubscriptionServicePicker';
 import SubscriptionServiceIcon from '../components/SubscriptionServiceIcon';
@@ -55,7 +56,7 @@ const AddSubscription: React.FC = () => {
   const expenseCategories = categories.filter(c => c.type === TransactionType.EXPENSE);
   const candidates = original ? transactions.filter(t => canLinkCharge(original, t, currency)) : [];
   const run = async (action: () => Promise<void>) => { if (busy) return; setBusy(true); setError(''); try { await action(); } catch (e) { setError(e instanceof Error ? e.message : '未能儲存，請重試'); } finally { setBusy(false); } };
-  const save = () => run(async () => {
+  const save = (backfill = false) => run(async () => {
     const value = parseMoneyInput(amount, unit);
     if (!form.name.trim() || value === null || value <= 0) throw new Error('請輸入名稱及有效金額');
     if (active && !(form.autoRenewal === false && !form.nextBillingDate) && !parseLocalYMD(form.nextBillingDate)) throw new Error('請選擇扣款日期');
@@ -68,12 +69,24 @@ const AddSubscription: React.FC = () => {
     if (price && priceDate < today && priceDate !== original?.priceChange?.effectiveDate) throw new Error('改價生效日不可早於今日');
     const newPrice = price ? parseMoneyInput(price, unit) : null;
     if (price && (newPrice === null || newPrice <= 0 || !parseLocalYMD(priceDate))) throw new Error('請輸入有效新價格及生效日');
-    const next: Subscription = { ...form, name: form.name.trim(), amount: value, billingAnchorDay: original && original.nextBillingDate === form.nextBillingDate ? original.billingAnchorDay : parseLocalYMD(form.nextBillingDate)?.getDate(), trialEndDate: trial ? form.trialEndDate : undefined, priceChange: price ? { amount: newPrice!, effectiveDate: priceDate } : undefined };
+    const next: Subscription = { ...form, recordingMode: backfill ? 'auto' : form.recordingMode, name: form.name.trim(), amount: value, billingAnchorDay: original && original.nextBillingDate === form.nextBillingDate ? original.billingAnchorDay : parseLocalYMD(form.nextBillingDate)?.getDate(), trialEndDate: trial ? form.trialEndDate : undefined, priceChange: price ? { amount: newPrice!, effectiveDate: priceDate } : undefined };
     if (active && next.recordingMode !== 'track' && (!original || original.recordingMode === 'track' || original.nextBillingDate !== next.nextBillingDate)) {
-      const due = subscriptionForecast(next, '1900-01-01', today);
-      if (due.length && !await showAppConfirm(`將建立 ${due.length} 期支出。請先確認沒有重複帳目。`, { title: '到期自動記帳', confirmLabel: '確認記帳' })) return;
+      const preview = processDueSubscriptions({
+        subscriptions: [next], transactions, categories, defaultCurrency: currency,
+        today: parseLocalYMD(today)!, makeTransactionId: () => 'preview',
+      });
+      const due = preview.transactions;
+      if (due.length || backfill) {
+        const total = formatMoney(sumMoney(due.map(t => t.amount), unit), unit);
+        const following = preview.subscriptions[0].nextBillingDate;
+        const dates = due.length ? (due.length === 1 ? due[0].date : due[0].date + ' 至 ' + due[due.length - 1].date) : '';
+        const message = [next.name, dates, '將補記 ' + due.length + ' 筆支出，合共 ' + total + '。',
+          following ? '下次自動記帳日 ' + following + '。' : '此後不再續訂。',
+          '如已手動記帳，請先取消並在付款歷史連結支出。App 不會從銀行扣款。'].filter(Boolean).join('\n');
+        if (!await showAppConfirm(message, { title: '補記及自動記帳', confirmLabel: '確認記帳' })) return;
+      }
     }
-    await saveSubscription(next); navigate('/subscriptions', { replace: true });
+    await saveSubscription(next); navigate('/subscriptions', { replace: true, state: { selectedCurrency: unit } });
   });
   if (id && !original) return <div className="p-6 pt-safe-top">找不到訂閱<button onClick={() => navigate('/subscriptions')}>返回</button></div>;
   return <div className="sf-sub-page min-h-screen bg-background">
@@ -95,6 +108,11 @@ const AddSubscription: React.FC = () => {
       </div>
       <div className="sf-sub-group">
         <label className="sf-sub-row"><span>記帳方式</span><select aria-label="記帳方式" value={form.recordingMode || 'auto'} onChange={e => update({ recordingMode: e.target.value as 'auto' | 'track' })}><option value="track">只追蹤</option><option value="auto">自動記帳</option></select><ChevronRight size={18} aria-hidden="true" /></label>
+        {form.recordingMode === 'track' && <div className="px-4 pb-4 text-sm">
+          <p>只追蹤日期，不會自動記帳。已記過的支出可在付款歷史連結。</p>
+          {subscriptionActive(form) && nextChargeDate({...form, trialEndDate: trial ? form.trialEndDate : undefined}) <= today &&
+            <button type="button" className="text-primary min-h-11 font-semibold" onClick={()=>save(true)}>補記並開啟自動記帳</button>}
+        </div>}
         {form.recordingMode !== 'track' && <p className="px-4 pb-4 text-xs text-gray-400">開啟 App 時記帳，不代表銀行已扣款。</p>}
       </div>
       <button type="button" className="sf-sub-group sf-sub-disclosure" aria-expanded={details} aria-controls="subscription-details" onClick={() => setDetails(!details)}><span>詳細資訊</span><ChevronRight size={18} aria-hidden="true" className={details ? 'rotate-90' : ''} /></button>
@@ -116,7 +134,7 @@ const AddSubscription: React.FC = () => {
       </details>}
       {original && <button className="w-full p-3 text-red-400" onClick={() => run(async () => { if (!await showAppConfirm('保留已有支出，停止往後記帳。', { title: '刪除訂閱？', confirmLabel: '刪除訂閱', destructive: true })) return; await removeSubscription(original.id); navigate('/subscriptions', { replace: true }); })}>刪除訂閱</button>}
     </fieldset>
-    {showForm && <div style={viewport ? { bottom: viewport.bottom } : undefined} className="sf-sub-footer"><div>{error && <p role="alert" className="sf-entry-error">{error}</p>}<button disabled={busy} onClick={save} className="sf-primary-button">{busy ? '儲存中…' : id ? '更新' : '儲存'}</button></div></div>}
+    {showForm && <div style={viewport ? { bottom: viewport.bottom } : undefined} className="sf-sub-footer"><div>{error && <p role="alert" className="sf-entry-error">{error}</p>}<button disabled={busy} onClick={()=>save()} className="sf-primary-button">{busy ? '儲存中…' : id ? '更新' : '儲存'}</button></div></div>}
   </div>;
 };
 export default AddSubscription;
