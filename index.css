@@ -10,6 +10,10 @@
 */
 
 :root {
+    /* Safe-area insets; pinned to fixed values only when embedded in an
+       iframe (see applyEmbeddedSafeArea in utils/backendSync.ts). */
+    --sf-safe-top: env(safe-area-inset-top, 0px);
+    --sf-safe-bottom: env(safe-area-inset-bottom, 0px);
     /* Core colors (rgb triplets) */
     --sf-primary: 59 130 246;
     --sf-danger: 239 68 68;
@@ -357,7 +361,7 @@ html:is(.theme-applefluid-dark, .theme-applefluid-light) .sf-surface {
 html:is(.theme-applefluid-dark, .theme-applefluid-light) .sf-tabbar {
   left: 12px;
   right: 12px;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 10px);
+  bottom: calc(var(--sf-safe-bottom) + 10px);
   border: 1px solid rgb(255 255 255 / 0.16);
   border-radius: 28px;
   padding-bottom: 8px;
@@ -669,17 +673,17 @@ textarea {
 /* Reports and tag workflows: compact surfaces, reserved safe area, native modal focus. */
 .sf-sheet { position: fixed; inset: auto 0 0; margin: 0 auto; width: 100%; max-width: 560px; max-height: 88dvh; padding: 0; border: 1px solid var(--border-color, #ffffff18); border-radius: 24px 24px 0 0; color: rgb(var(--sf-text-primary)); background: rgb(var(--sf-surface-bg)); overflow-y: auto; }
 .sf-sheet::backdrop { background: #0009; backdrop-filter: blur(4px); }
-.sf-sheet-body { padding: 20px 20px max(24px, env(safe-area-inset-bottom)); }
+.sf-sheet-body { padding: 20px 20px max(24px, var(--sf-safe-bottom)); }
 .sf-field { display: block; width: 100%; min-width: 0; border-radius: 12px; padding: 12px; background: #8881; color: inherit; border: 1px solid #8883; }
 
 /* Subscription picker and entry: one shared, compact iOS grouped-list system. */
-.sf-hub-header { padding:calc(16px + env(safe-area-inset-top,0px)) 16px 0; max-width:1024px; margin:auto; color:rgb(var(--sf-text-primary)); }
+.sf-hub-header { padding:calc(16px + var(--sf-safe-top)) 16px 0; max-width:1024px; margin:auto; color:rgb(var(--sf-text-primary)); }
 .sf-hub-tabs { display:flex; background:rgb(var(--sf-text-primary)/.07); border-radius:14px; padding:4px; margin-top:16px; }
 .sf-hub-tabs button { flex:1; min-height:44px; border-radius:11px; color:rgb(var(--sf-text-secondary)); }
 .sf-hub-tabs button[aria-current=page] { background:rgb(var(--sf-surface-bg)); color:rgb(var(--sf-primary)); box-shadow:0 1px 4px #0002; }
 .sf-overview > .pt-safe-top { padding-top:16px; margin-top:0; }
 .sf-overview .sf-reports-page, .sf-overview .sf-records-page { padding-top:16px; }
-.sf-hub-page { max-width:640px; margin:auto; padding:calc(12px + env(safe-area-inset-top,0px)) 16px 28px; color:rgb(var(--sf-text-primary)); }
+.sf-hub-page { max-width:640px; margin:auto; padding:calc(12px + var(--sf-safe-top)) 16px 28px; color:rgb(var(--sf-text-primary)); }
 .sf-wallet-header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:20px; min-height:52px; }
 .sf-wallet-header h1 { font-size:28px; font-weight:700; overflow-wrap:anywhere; min-width:0; }
 .sf-wallet-header button { min-width:44px; min-height:44px; color:rgb(var(--sf-primary)); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
@@ -728,13 +732,13 @@ textarea {
 .sf-wallet-order-row button:disabled { color:rgb(var(--sf-text-secondary)); background:transparent; }
 @media (max-width:360px) { .sf-wallet-row { padding:12px; gap:8px; } .sf-wallet-row b { font-size:14px; } .sf-wallet-row strong { font-size:15px; } }
 .sf-sub-page { color:rgb(var(--sf-text-primary)); font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif; }
-.sf-sub-header { position:sticky; top:0; z-index:30; padding-top:env(safe-area-inset-top,0px); }
+.sf-sub-header { position:sticky; top:0; z-index:30; padding-top:var(--sf-safe-top); }
 .sf-sub-header > div { max-width:560px; margin:auto; min-height:64px; padding:4px 16px; display:flex; align-items:center; justify-content:space-between; gap:8px; }
 .sf-sub-header button { display:flex; align-items:center; min-height:44px; min-width:70px; margin-left:-4px; color:rgb(var(--sf-primary)); font-size:17px; }
 .sf-sub-header h1 { font-size:18px; font-weight:600; line-height:1.4; text-align:center; }
 .sf-sub-header-spacer { width:66px; flex-shrink:0; }
-.sf-sub-content { width:100%; max-width:560px; margin:0 auto; padding:20px 20px calc(28px + env(safe-area-inset-bottom,0px)); }
-.sf-sub-form { padding-bottom:calc(132px + env(safe-area-inset-bottom,0px)); }
+.sf-sub-content { width:100%; max-width:560px; margin:0 auto; padding:20px 20px calc(28px + var(--sf-safe-bottom)); }
+.sf-sub-form { padding-bottom:calc(132px + var(--sf-safe-bottom)); }
 .sf-sub-form > * + * { margin-top:20px; }
 .sf-sub-group { background:rgb(var(--sf-surface-bg)); border-radius:18px; overflow:hidden; }
 .sf-service-search { display:flex; align-items:center; gap:10px; padding:0 14px; min-height:48px; border-radius:14px; background:rgb(var(--sf-text-primary)/.08); color:rgb(var(--sf-text-secondary)); }
@@ -745,7 +749,7 @@ textarea {
 .sf-service-groups::-webkit-scrollbar { display:none; }
 .sf-service-groups button { flex:1 0 auto; min-height:44px; padding:10px 17px; border-radius:24px; background:rgb(var(--sf-text-primary)/.08); font-size:15px; white-space:nowrap; }
 .sf-service-groups button[aria-pressed=true] { background:rgb(var(--sf-primary)); color:rgb(var(--sf-on-primary)); }
-.sf-service-list { max-height:min(360px,max(144px,calc(100dvh - 344px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)))); overflow-y:auto; overscroll-behavior:contain; }
+.sf-service-list { max-height:min(360px,max(144px,calc(100dvh - 344px - var(--sf-safe-top) - var(--sf-safe-bottom)))); overflow-y:auto; overscroll-behavior:contain; }
 .sf-service-row { width:100%; display:flex; align-items:center; gap:16px; padding:12px 16px; text-align:left; font-size:17px; min-height:72px; position:relative; }
 .sf-service-row + .sf-service-row::before { content:""; position:absolute; top:0; left:80px; right:0; border-top:1px solid rgb(var(--sf-text-primary)/.08); }
 .sf-service-row > span:nth-child(2) { flex:1; min-width:0; overflow-wrap:anywhere; }
@@ -777,7 +781,7 @@ textarea {
 .sf-sub-custom-cycle { padding:0 16px 16px; display:flex; gap:12px; }
 .sf-sub-custom-cycle > * { width:50%; }
 .sf-sub-disclosure { min-height:64px; padding:16px; display:flex; align-items:center; justify-content:space-between; width:100%; font-size:16px; text-align:left; }
-.sf-sub-footer { position:fixed; bottom:0; left:0; right:0; z-index:40; padding:12px 20px max(16px,env(safe-area-inset-bottom,0px)); background:rgb(var(--sf-app-bg)/.96); }
+.sf-sub-footer { position:fixed; bottom:0; left:0; right:0; z-index:40; padding:12px 20px max(16px,var(--sf-safe-bottom)); background:rgb(var(--sf-app-bg)/.96); }
 .sf-sub-footer > div { max-width:520px; margin:auto; }
 .sf-sub-footer button { min-height:56px; font-size:17px; border-radius:16px; }
 .sf-sub-page :is(button,input,select):focus-visible { outline:2px solid rgb(var(--sf-primary)); outline-offset:-2px; }
@@ -797,15 +801,15 @@ textarea {
 @media (max-width:360px) { .sf-sub-content { padding-inline:16px; } .sf-sub-row { margin-inline:12px; font-size:15px; } .sf-sub-row > input { font-size:15px; } .sf-service-row { gap:12px; } }
 .sf-tag { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 8px 12px; border-radius: 12px; border: 1px solid #8883; overflow-wrap: anywhere; max-width: 100%; }
 .sf-primary-button { display: block; width: 100%; min-height: 48px; border-radius: 14px; color: white; background: rgb(var(--sf-primary)); font-weight: 600; }
-.sf-report { max-width: 680px; margin: auto; padding: 0 20px calc(100px + env(safe-area-inset-bottom)); }
-.sf-tag-manager, .sf-reports-page { padding-top: calc(env(safe-area-inset-top, 0px) + 12px); }
+.sf-report { max-width: 680px; margin: auto; padding: 0 20px calc(100px + var(--sf-safe-bottom)); }
+.sf-tag-manager, .sf-reports-page { padding-top: calc(var(--sf-safe-top) + 12px); }
 .sf-report button { min-height: 44px; }
 .sf-report-surface { background: #8881; border: 1px solid #8882; border-radius: 18px; padding: 16px; }
 .sf-report-row { display: flex; width: 100%; align-items: center; gap: 12px; padding: 14px 0; border-bottom: 1px solid #8882; text-align: left; }
 .sf-report-value { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 html.theme-applefluid-light .sf-sheet { background: #f6f7fa; color: #172033; }
 /* Credit card center: compact, touch-friendly Apple Fluid surfaces. */
-.sf-credit-center { max-width: 540px; margin: auto; padding: max(16px, env(safe-area-inset-top)) 18px 110px; }
+.sf-credit-center { max-width: 540px; margin: auto; padding: max(16px, var(--sf-safe-top)) 18px 110px; }
 .sf-credit-header { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:56px; margin-bottom:14px; }
 .sf-credit-header h1 { font-size:22px; font-weight:650; overflow-wrap:anywhere; }
 .sf-credit-header button { flex-shrink:0; min-height:44px; }
@@ -934,11 +938,11 @@ html.theme-applefluid-light .sf-month-summary .text-red-500 { color:#c3282d; }
 .sf-records-page .flex-1 { min-width:0; }
 .sf-records-page .sf-panel button { min-height:44px; }
 @media(min-width:420px) { .sf-category-grid { grid-template-columns:repeat(5,minmax(0,1fr)); } }
-.sf-undo-toast { position:fixed; bottom:calc(100px + env(safe-area-inset-bottom)); left:16px; right:16px; max-width:540px; margin:auto; z-index:60; display:flex; align-items:center; gap:12px; padding:10px 16px; border-radius:16px; background:rgb(var(--sf-surface-bg)); color:rgb(var(--sf-text-primary)); box-shadow:0 4px 24px #0004; border:1px solid rgb(var(--sf-text-primary)/.15); }
+.sf-undo-toast { position:fixed; bottom:calc(100px + var(--sf-safe-bottom)); left:16px; right:16px; max-width:540px; margin:auto; z-index:60; display:flex; align-items:center; gap:12px; padding:10px 16px; border-radius:16px; background:rgb(var(--sf-surface-bg)); color:rgb(var(--sf-text-primary)); box-shadow:0 4px 24px #0004; border:1px solid rgb(var(--sf-text-primary)/.15); }
 .sf-undo-toast span { flex:1; font-size:14px; }
 .sf-undo-toast button { min-height:44px; color:rgb(var(--sf-primary)); padding:4px 8px; }
 /* Planning shares the existing compact surfaces and safe-area layout. */
-.sf-planning { max-width: 720px; margin: 0 auto; padding: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(130px + env(safe-area-inset-bottom, 0px)); }
+.sf-planning { max-width: 720px; margin: 0 auto; padding: calc(16px + var(--sf-safe-top)) 16px calc(130px + var(--sf-safe-bottom)); }
 .sf-planning .sf-primary-button { display:flex; align-items:center; justify-content:center; gap:8px; }
 .sf-reserve-card > strong > small { display:inline; }
 .sf-planning-filters { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:20px 0; }
@@ -966,7 +970,7 @@ html.theme-applefluid-light .sf-month-summary .text-red-500 { color:#c3282d; }
 
 /* Figma layout pass: editor-like density and hierarchy, scoped to this theme only. */
 html.theme-figma .sf-hub-header {
-  padding-top: calc(10px + env(safe-area-inset-top,0px));
+  padding-top: calc(10px + var(--sf-safe-top));
   border-bottom: 1px solid rgb(255 255 255 / .10);
 }
 html.theme-figma .sf-page-title { font-size:24px; font-weight:600; letter-spacing:-.02em; }
@@ -994,7 +998,7 @@ html.theme-figma .sf-entry-page :is(.rounded-xl,.rounded-lg) { border-radius:6px
 html.theme-figma .sf-entry-page button { box-shadow:none !important; }
 
 /* Credit cards: flatter rows, segmented tabs and tighter data panels. */
-html.theme-figma .sf-credit-center { max-width:680px; padding-top:max(10px,env(safe-area-inset-top)); }
+html.theme-figma .sf-credit-center { max-width:680px; padding-top:max(10px,var(--sf-safe-top)); }
 html.theme-figma .sf-credit-header { min-height:44px; margin-bottom:10px; }
 html.theme-figma .sf-credit-header h1 { font-size:20px; font-weight:600; }
 html.theme-figma .sf-credit-tabs {
@@ -1028,7 +1032,7 @@ html.theme-figma .sf-settings-page .grid button { min-height:38px; padding-top:8
 /* Navigation becomes a fixed editor toolbar instead of a floating glass pill. */
 html.theme-figma .sf-tabbar {
   left:0; right:0; bottom:0; border-left:0; border-right:0; border-bottom:0;
-  border-radius:0; padding-bottom:env(safe-area-inset-bottom,0px);
+  border-radius:0; padding-bottom:var(--sf-safe-bottom);
   background:rgb(37 37 37 / .98);
 }
 html.theme-figma .sf-tabbar button { border-radius:5px; }

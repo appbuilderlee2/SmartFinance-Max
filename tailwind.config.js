@@ -61,8 +61,8 @@ export default {
         'in-out': 'var(--sf-ease-in-out)',
       },
       spacing: {
-        'safe-top': 'env(safe-area-inset-top)',
-        'safe-bottom': 'env(safe-area-inset-bottom)',
+        'safe-top': 'var(--sf-safe-top, env(safe-area-inset-top, 0px))',
+        'safe-bottom': 'var(--sf-safe-bottom, env(safe-area-inset-bottom, 0px))',
         'safe-left': 'env(safe-area-inset-left)',
         'safe-right': 'env(safe-area-inset-right)',
       },

@@ -1,6 +1,6 @@
 # SmartFinance-Max (PWA)
 
-目前版本：**v2.24.4**
+目前版本：**v2.25.0**
 
 正式網站：https://appbuilderlee2.github.io/SmartFinance-Max/
 
@@ -19,6 +19,14 @@ SmartFinance-Max 係一個為手機及桌面瀏覽器設計嘅 **local-first 個
 4. **信用卡**：管理卡片、獨立幣別、結單週期、到期日、待繳金額及年費。
 5. **錢包**：集中管理儲蓄戶口、訂閱／定期項目、儲值卡、次數卡及禮券。
 6. **設定**：分類、標籤、貨幣、外觀、提醒、私隱、資料檢查、備份及還原。
+
+## 2026-12-22 總結
+
+- 後端搬遷：Cloady 冇位停機後，FuelMate 先搬去 Cloudflare Workers，SmartFinance-Max 跟住搬去同一個後端（`https://fuelmate-backend.alphaleebackup.workers.dev`，`app=smartfinance-max` 獨立房間），用返同一個 Token，唔使重新輸入。Cloudflare 係主後端，Cloady 只保留做手動後備 URL；已儲存舊 Cloady URL 會自動遷移去 Cloudflare，用戶自訂嘅其他 URL 唔會被改。
+- 雙向同步（照 FuelMate 原理）：每部裝置記住自己基於邊個後端版本（base version）同當時本機資料嘅 fingerprint。開 App、切返前景、重連網絡時自動檢查：後端新過而本機乾淨（或吉／只有示範資料）就自動還原；兩邊都有改動就顯示衝突橫額，用 App 內確認視窗揀「用後端版本」或「保留本機」，揀之前自動備份會停低，唔會覆蓋任何一邊。首次升級未有 base 時，本機同後端完全相同先會認 base，唔同就入衝突狀態，絕不自動覆蓋真財務資料。儲存帳目後嘅防抖自動備份保留，衝突時同樣擋住。
+- 裝置設定（主題、偏好、PIN／安全、提醒設定、自動備份開關等）唔計入 fingerprint，還原時保留本機嗰啲；Token、PIN hash 等秘密永遠唔入程式碼、備份 payload 或 fingerprint。
+- 正式自用版係 GitHub Pages（https://appbuilderlee2.github.io/SmartFinance-Max/ ，push main 後由 `.github/workflows/deploy.yml` 部署）。SmartFinance 嘅 Netlify 託管移除（免費計劃「Powered by Netlify」badge 遮底部導航，2026-11-29 已決定唔用）；`smartfinance-max.novix.loc.cc` 唔保留，亦唔做 GitHub Pages custom domain，保留 github.io origin 嘅本機資料。其他 Netlify 站不受影響。嵌入同 fragment 清除以 GitHub Pages base path `/SmartFinance-Max/` 為準。
+- 空間嵌入：Muse 空間可以用 URL fragment（`#smartfinance_token=…&smartfinance_backend=…`）傳入後端 URL／Token，App 讀入後即刻清除 fragment（保留 hash 路由），之後自動同步還原並閂走首次設定／示範頁；嵌入 iframe 時 safe-area 只喺嵌入生效，主畫面 PWA 版面不變。
 
 ## v2.23.0 後端同步
 
@@ -60,12 +68,12 @@ SmartFinance-Max 係一個為手機及桌面瀏覽器設計嘅 **local-first 個
 - **CSV**：可用試算表查看；App 亦支援把完整 CSV 備份還原。
 - 匯入前會驗證格式、重複 ID、分類關聯、儲蓄資料及錢包顯示順序。
 - 還原可選擇合併或取代；取代前會先下載目前資料嘅復原備份。
-- **後端同步**：設定頁「後端同步」可輸入共用後端 URL 及 Token（與 FuelMate 共用同一個後端及 Token，後端以 `app=smartfinance-max` 分房存放，各自保留最新 30 份，唔會撈亂其他 App 嘅資料），手動備份／還原，或開啟儲存後自動備份；Token 只存於此裝置，唔會寫入備份。打完 Token 要先撳「儲存設定」，測試連接／備份先會用到佢。
+- **後端同步（雙向）**：設定頁「後端同步」可輸入共用後端 URL 及 Token（預設 Cloudflare 主後端，與 FuelMate 共用同一個後端及 Token，後端以 `app=smartfinance-max` 分房存放，各自保留最新 30 份，唔會撈亂其他 App 嘅資料；Cloady 只作手動後備）。開 App／切返前景／重連時自動下載後端新版本，儲存帳目後自動上載；兩邊都有改動時顯示衝突橫額等用戶揀，唔會覆蓋任何一邊。Token 只存於此裝置，唔會寫入備份。打完 Token 要先撳「儲存設定」，測試連接／備份先會用到佢。
 
 ## 安裝及更新
 
 - 直接開啟 [SmartFinance-Max](https://appbuilderlee2.github.io/SmartFinance-Max/)。
-- 建議用 GitHub Pages 版；Netlify 版（smartfinance-max.novix.loc.cc）免費計劃會喺右下角顯示「Powered by Netlify」標誌，免費熄唔到。
+- 用 GitHub Pages 版；SmartFinance Netlify 託管已決定移除（免費計劃「Powered by Netlify」badge 遮底部導航），`smartfinance-max.novix.loc.cc` 唔保留。
 - iPhone／iPad：Safari 分享按鈕 →「加至主畫面」。
 - Android／桌面 Chromium：使用瀏覽器選單嘅「安裝 App」。
 - 首次成功載入後可離線開啟；有新版本時 App 會提示重新載入。
@@ -79,7 +87,7 @@ npm run test:e2e
 npm run build
 ```
 
-目前自動化測試包括 **140 項單元／資料完整性測試**及 **82 項手機與桌面 Chromium 流程測試**。GitHub Pages 只會在測試及 production build 通過後部署。
+目前自動化測試包括 **170 項單元／資料完整性測試**及 **100 項手機與桌面 Chromium 流程測試**。GitHub Pages 只會在測試及 production build 通過後部署。
 
 ## 歷史更新
 

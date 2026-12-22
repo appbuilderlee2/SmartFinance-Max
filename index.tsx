@@ -2,7 +2,13 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
 import * as serviceWorkerRegistration from './serviceWorkerRegistration';
+import { installBackendSync } from './utils/backendSync';
 import './index.css'; // Import compiled CSS
+
+// Before first render: adopt any fragment credentials handed over by the
+// embedding Space (stripping them without touching the hash route) and
+// pin safe-area insets when embedded in an iframe.
+installBackendSync();
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {

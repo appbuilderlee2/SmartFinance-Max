@@ -35,7 +35,7 @@ import { resetSecurityCache } from '../utils/security';
 import { loadCycles, migrateCreditCardCurrencies, saveCycles } from '../utils/creditCardCycleStorage';
 import { showAppAlert, showAppConfirm } from '../utils/appDialog';
 import { DEFAULT_WALLET_SECTION_ORDER, isWalletSectionOrder, normalizeWalletSectionOrder, WALLET_SECTION_ORDER_KEY, type WalletSection } from '../utils/walletSections';
-import { triggerAutoBackup } from '../utils/backendSync';
+import { clearBase, syncOnOpen, triggerAutoBackup } from '../utils/backendSync';
 
 export interface CreditCard {
   id: string;
@@ -209,6 +209,17 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     })();
     return () => { active = false; };
   }, []);
+
+  // Two-way sync open check, once local data has actually loaded: pull a
+  // newer backend version when this device is clean/empty/demo, or raise
+  // the conflict banner when both sides changed. Resume/reconnect checks
+  // are installed by installBackendSync() in index.tsx.
+  const syncCheckedRef = useRef(false);
+  useEffect(() => {
+    if (!storageReady || syncCheckedRef.current) return;
+    syncCheckedRef.current = true;
+    void syncOnOpen();
+  }, [storageReady]);
 
   // Related entity changes commit in one database transaction.
   // The first write after hydration is a no-op replay of the loaded state,
@@ -524,6 +535,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     try {
       await clearStorageData();
+      clearBase();
       if (!await clearEntryDraft()) reportStorageError('entry-draft-reset', new Error('草稿未能清除'));
       try { localStorage.removeItem(BACKUP_EXPORT_MARKER); } catch { /* UI marker only */ }
       setDeleted(null);

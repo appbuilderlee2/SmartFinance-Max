@@ -22,9 +22,9 @@ import { createPinSecurity, disablePinSecurity, loadSecuritySettings, saveSecuri
 import { showAppAlert, showAppChoice, showAppConfirm, showAppPrompt } from '../utils/appDialog';
 import { pinSnapshotCurrencies } from '../utils/ledgerCurrency';
 import {
-  backupToBackend, fetchLatestBackup, getAutoBackupError, getLastSync, getToken, getUrl,
-  isAutoBackupEnabled, setAutoBackupEnabled, setToken, setUrl, subscribeSyncStatus,
-  testConnection, type SyncInfo,
+  backupToBackend, fetchLatestBackup, getAutoBackupError, getConflict, getLastSync, getToken, getUrl,
+  isAutoBackupEnabled, listBackups, noteBackendRestore, setAutoBackupEnabled, setToken, setUrl,
+  subscribeSyncStatus, syncOnOpen, testConnection, type SyncInfo,
 } from '../utils/backendSync';
 
 type Notice = { tone: 'success' | 'warning' | 'info'; text: string } | null;
@@ -97,11 +97,13 @@ const Settings: React.FC = () => {
   const [backendAutoBackup, setBackendAutoBackup] = useState(() => isAutoBackupEnabled());
   const [lastSync, setLastSync] = useState<SyncInfo | null>(() => getLastSync());
   const [autoBackupError, setAutoBackupError] = useState(() => getAutoBackupError());
+  const [syncConflict, setSyncConflict] = useState(() => getConflict());
   const [syncBusy, setSyncBusy] = useState<'test' | 'backup' | 'restore' | null>(null);
 
   useEffect(() => subscribeSyncStatus(() => {
     setLastSync(getLastSync());
     setAutoBackupError(getAutoBackupError());
+    setSyncConflict(getConflict());
   }), []);
 
   const syncErrorText = (error: unknown): string => {
@@ -112,6 +114,8 @@ const Settings: React.FC = () => {
       case 'invalid_url': return '後端 URL 不正確';
       case 'backend_unreachable': return '未能連接後端，請檢查網絡或 URL';
       case 'not_found': return '後端未有備份';
+      case 'empty_local': return '本機係吉／示範資料，唔會覆蓋後端；重新開 App 會自動還原後端版本。';
+      case 'sync_conflict': return '同步衝突：本機同後端都有新改動，未覆蓋任何一邊。請用畫面下方橫額揀「用後端版本」或「保留本機」。';
       default: {
         const detail = (error as { detail?: string }).detail;
         if (detail) return `後端錯誤：${detail}`;
@@ -127,6 +131,9 @@ const Settings: React.FC = () => {
     setToken(backendToken);
     setAutoBackupEnabled(backendAutoBackup);
     setNotice({ tone: 'success', text: '後端同步設定已儲存。' });
+    // Saving credentials is an open-time equivalent: pull a newer backend
+    // version when this device is clean/empty/demo, or surface a conflict.
+    void syncOnOpen({ force: true });
   };
 
   const testBackendConnection = async () => {
@@ -158,8 +165,11 @@ const Settings: React.FC = () => {
   const restoreNow = async () => {
     setSyncBusy('restore');
     try {
-      const latest = await fetchLatestBackup();
-      await restoreParsedBackup(latest);
+      const [entries, latest] = await Promise.all([
+        listBackups().catch(() => []),
+        fetchLatestBackup(),
+      ]);
+      await restoreParsedBackup(latest, () => noteBackendRestore(latest, entries[0]?.id || null));
     } catch (error) {
       setNotice({ tone: 'warning', text: `由後端還原失敗：${syncErrorText(error)}` });
     } finally {
@@ -266,7 +276,7 @@ const Settings: React.FC = () => {
     return true;
   };
 
-  const restoreParsedBackup = async (backup: SmartFinanceBackup) => {
+  const restoreParsedBackup = async (backup: SmartFinanceBackup, onRestored?: () => void) => {
     const summary = [
       `App 版本：${backup.appVersion}`,
       `交易：${countArray(backup.storage, 'smartfinance_transactions')} 筆`,
@@ -311,6 +321,7 @@ const Settings: React.FC = () => {
       : pinSnapshotCurrencies(backup.storage);
     validateBackupSnapshot(next);
     await replaceStorageSnapshot(next);
+    onRestored?.();
     await showAppAlert(`${mode === 'merge' ? '合併' : '取代'}完成，App 將重新載入。`);
     window.location.reload();
   };
@@ -529,16 +540,17 @@ const Settings: React.FC = () => {
               <label className="block text-sm text-gray-300">後端 Token
                 <input aria-label="後端 Token" type="password" value={backendToken} onChange={event => setBackendToken(event.target.value)} placeholder="與 FuelMate 共用嘅 Token" autoComplete="off" className="mt-2 w-full sf-control rounded-lg p-2 text-white" />
               </label>
-              <label className="flex items-center justify-between gap-3 text-sm text-gray-300"><span><span>自動備份</span><span className="block text-xs text-gray-500 mt-1">儲存帳目後自動上載備份；失敗唔會彈窗，只會喺呢度顯示。</span></span><input aria-label="自動備份" type="checkbox" checked={backendAutoBackup} onChange={event => setBackendAutoBackup(event.target.checked)} className="w-5 h-5 shrink-0" /></label>
+              <label className="flex items-center justify-between gap-3 text-sm text-gray-300"><span><span>自動備份</span><span className="block text-xs text-gray-500 mt-1">儲存帳目後自動上載；開 App／切返前景會自動下載後端新版本。兩邊都有改動時會停低等你揀，唔會覆蓋任何一邊。</span></span><input aria-label="自動備份" type="checkbox" checked={backendAutoBackup} onChange={event => setBackendAutoBackup(event.target.checked)} className="w-5 h-5 shrink-0" /></label>
               <div className="grid grid-cols-2 gap-2">
                 <button disabled={syncBusy !== null} onClick={saveBackendSettings} className="rounded-lg border sf-divider py-2 text-sm disabled:opacity-60">儲存設定</button>
                 <button disabled={syncBusy !== null} onClick={() => void testBackendConnection()} className="rounded-lg border sf-divider py-2 text-sm disabled:opacity-60">{syncBusy === 'test' ? '測試中…' : '測試連接'}</button>
                 <button disabled={syncBusy !== null} onClick={() => void backupNow()} className="rounded-lg border sf-divider py-2 text-sm disabled:opacity-60">{syncBusy === 'backup' ? '備份中…' : '備份到後端'}</button>
                 <button disabled={syncBusy !== null} onClick={() => void restoreNow()} className="rounded-lg border sf-divider py-2 text-sm disabled:opacity-60">{syncBusy === 'restore' ? '還原中…' : '由後端還原'}</button>
               </div>
-              <div className="text-xs text-gray-500">上次備份：{lastSync ? `${new Date(lastSync.at).toLocaleString()} · ${lastSync.transactions} 筆交易` : '未曾備份'}</div>
+              <div className="text-xs text-gray-500">{lastSync ? `上次同步：${new Date(lastSync.at).toLocaleString()} · ${lastSync.direction === 'restore' ? '由後端還原' : '備份到後端'} · ${lastSync.transactions} 筆交易` : '未曾備份'}</div>
+              {syncConflict ? <div role="alert" className="text-sm text-red-300">同步衝突：本機同後端都有新改動，自動備份已暫停。請用畫面下方橫額揀「用後端版本」或「保留本機」。</div> : null}
               {autoBackupError ? <div role="alert" className="text-sm text-red-300">自動備份失敗：{syncErrorText(new Error(autoBackupError))}</div> : null}
-              <p className="text-xs text-gray-500">備份會上載成份 JSON 到你嘅後端（app=smartfinance-max），Token 只存於此裝置，唔會寫入備份或匯出檔案。</p>
+              <p className="text-xs text-gray-500">備份會上載成份 JSON 到你嘅後端（app=smartfinance-max，預設 Cloudflare），Token 只存於此裝置，唔會寫入備份或匯出檔案。</p>
             </div>
             <div className="p-4 text-xs text-gray-400 flex gap-2"><CloudOff size={16} className="shrink-0" />資料只儲存於此裝置。還原可選擇合併或取代；操作前會自動匯出復原備份。</div>
           </div>

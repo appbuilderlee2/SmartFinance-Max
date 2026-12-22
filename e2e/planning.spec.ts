@@ -35,8 +35,8 @@ test('income follows selected categories through save, edit and reload', async (
  const dir=join(process.env.RUNNER_TEMP || '/tmp','smartfinance-ui');await mkdir(dir,{recursive:true});
  // Simulate a 59px iPhone status area without claiming real Safari coverage.
  const css = await page.evaluate(() => [...document.styleSheets].flatMap(sheet => { try { return [...sheet.cssRules].map(rule => rule.cssText); } catch { return []; } }).find(rule => rule.startsWith('.sf-planning {')) || '');
- expect(css).toContain('safe-area-inset-top');
- await page.addStyleTag({content:css.replace(/env\(safe-area-inset-top,\s*0px\)/g,'59px')});
+ expect(css).toContain('var(--sf-safe-top)');
+ await page.addStyleTag({content:':root{--sf-safe-top:59px}'});
  expect((await page.getByRole('heading',{name:'收支規劃'}).boundingBox())!.y).toBeGreaterThanOrEqual(59);
  const monthBox=(await page.getByLabel('收入月份').boundingBox())!, currencyBox=(await page.getByLabel('規劃幣別').boundingBox())!;
  expect(monthBox.x+monthBox.width).toBeLessThanOrEqual(currencyBox.x);

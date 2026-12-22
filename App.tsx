@@ -34,6 +34,7 @@ import { hasOnboarded } from './utils/firstRun';
 import { STORAGE_ERROR_EVENT, subscribeStorage, getSaveStatus, retryStorage, flushStorage, getStaleTab, subscribeStaleTab } from './utils/storage';
 import SecurityGate from './components/SecurityGate';
 import AppDialogHost from './components/AppDialogHost';
+import SyncConflictBanner from './components/SyncConflictBanner';
 import { showAppConfirm } from './utils/appDialog';
 
 const Loading: React.FC = () => <div className="p-4 text-gray-400">載入中…</div>;
@@ -152,7 +153,7 @@ const App: React.FC = () => {
                 ? 'bg-amber-950 border-amber-500 text-amber-100'
                 : 'bg-emerald-950 border-emerald-500 text-emerald-100'
             }`}
-            style={{ top: 'calc(env(safe-area-inset-top, 0px) + 12px)' }}
+            style={{ top: 'calc(var(--sf-safe-top, 0px) + 12px)' }}
           >
             {networkNotice === 'offline' ? '離線模式' : '網絡已恢復'}
           </div>
@@ -179,6 +180,7 @@ const App: React.FC = () => {
         )}
         <StorageStatus />
         <AppDialogHost />
+        <SyncConflictBanner />
         <Routes>
           <Route path="/settings/tags" element={<Suspense fallback={<Loading />}><Layout hideNav><TagManager /></Layout></Suspense>} />
           {/* Public but local-only: keep Welcome as landing (1B) */}

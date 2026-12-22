@@ -121,10 +121,13 @@ describe('backend requests', () => {
     seedStorage(storage);
     setUrl(DEFAULT_URL);
     setToken('test-token');
+    // Two-way guard first lists the backend versions, then pushes.
+    fetchMock.mockResolvedValueOnce(jsonResponse({ ok: true, app: 'smartfinance-max', backups: [] }));
     fetchMock.mockResolvedValueOnce(jsonResponse({ ok: true, id: '2026-11-29T000000-abcdef01', receivedAt: '2026-11-29T00:00:00.000Z' }));
     const result = await backupToBackend();
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock.mock.calls[0][0]).toContain('/api/v1/backups?app=smartfinance-max');
+    const [url, init] = fetchMock.mock.calls[1] as [string, RequestInit];
     expect(url).toBe(`${DEFAULT_URL}/api/v1/backup?app=smartfinance-max`);
     expect(init.method).toBe('POST');
     expect(init.headers).toMatchObject({ Authorization: 'Bearer test-token' });
@@ -187,16 +190,20 @@ describe('auto-backup', () => {
   it('backs up once per trigger and records failures for the settings page', async () => {
     seedStorage(storage);
     setToken('test-token');
+    fetchMock.mockResolvedValueOnce(jsonResponse({ ok: true, app: 'smartfinance-max', backups: [] }));
     fetchMock.mockResolvedValueOnce(jsonResponse({ ok: true, id: 'b1', receivedAt: '2026-11-29T00:00:00.000Z' }));
     let notified = 0;
     const unsubscribe = subscribeSyncStatus(() => { notified += 1; });
     triggerAutoBackup();
-    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1), { timeout: 5000 });
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2), { timeout: 5000 });
     await vi.waitFor(() => expect(getLastSync()?.id).toBe('b1'), { timeout: 5000 });
     expect(getAutoBackupError()).toBe('');
     expect(notified).toBeGreaterThan(0);
     unsubscribe();
 
+    // A further edit (unchanged data since the base version is skipped),
+    // then the network drops: the failure is recorded for Settings.
+    storage.setItem('smartfinance_transactions', JSON.stringify([tx, { ...tx, id: 'tx2', note: '晚餐' }]));
     fetchMock.mockRejectedValueOnce(new Error('network down'));
     triggerAutoBackup();
     await vi.waitFor(() => expect(getAutoBackupError()).toBe('backend_unreachable'), { timeout: 5000 });

@@ -1,3 +1,10 @@
+## v2.25.0 — 雙向同步及後端搬遷
+
+- 後端預設改為 Cloudflare Workers（Cloady 冇位停機後 FuelMate 先搬、SmartFinance 跟住搬，同一 Token、同一 `app=smartfinance-max` 房間）；已儲存舊 Cloady URL 自動遷移，自訂 URL 不受影響，Cloady 只作手動後備。
+- 雙向同步：base version + 本機 fingerprint（裝置設定／秘密剔除，還原保留本機設定）；開 App／切返前景／重連自動下載，後端新過而本機乾淨或吉／示範資料自動還原；兩邊都有改動顯示衝突橫額並以 App 內確認視窗揀「用後端版本」或「保留本機」，期間自動備份擋住。無 base 首次升級 fingerprint 相同先認 base，不同入衝突，絕不自動覆蓋真財務資料。
+- 空間嵌入 fragment 參數 `smartfinance_token`／`smartfinance_backend`：讀入後即刻清除（保留 hash 路由），觸發自動同步，還原後閂走首次設定／示範頁；嵌入 iframe 時 safe-area 修正只喺嵌入生效。
+- Token／PIN 等秘密唔入程式碼、備份 payload 或 fingerprint；新增雙向同步單元及 E2E 測試。
+
 ## v2.24.4 — 補記訂閱
 
 - 到期的只追蹤訂閱可預覽補記金額及下次日期，確認後開啟自動記帳。儲存後顯示該訂閱的幣別。

@@ -60,7 +60,12 @@ async function installFake(page: Page, fake: FakeBackend) {
       return;
     }
     if (url.pathname === '/api/v1/backups') {
-      await reply(200, { ok: true, app: 'smartfinance-max', backups: fake.backups });
+      // A seeded latest backup is also listed, like the real backend.
+      const backups = fake.backups.length || !fake.latest ? fake.backups : [{
+        id: '2026-12-22T000000-00000001', app: 'smartfinance-max', filename: 'test.json',
+        receivedAt: new Date().toISOString(), sizeBytes: 1, sha256: 'test',
+      }];
+      await reply(200, { ok: true, app: 'smartfinance-max', backups });
       return;
     }
     if (url.pathname === '/api/v1/backup/latest') {
@@ -157,6 +162,7 @@ test('settings shows the backend sync section', async ({ page }) => {
   await resetAppData(page);
   await openBackendSync(page);
   await expect(page.getByLabel('後端 URL')).toBeVisible();
+  await expect(page.getByLabel('後端 URL')).toHaveValue('https://fuelmate-backend.alphaleebackup.workers.dev');
   await expect(page.getByLabel('後端 Token')).toBeVisible();
   await expect(page.getByLabel('自動備份')).toBeChecked();
   await expect(page.getByRole('button', { name: '測試連接' })).toBeVisible();
@@ -175,7 +181,7 @@ test('backup to backend stores the export without the token', async ({ page }) =
   await expect(page.getByRole('status').filter({ hasText: '已連接後端 v1.1.0' })).toBeVisible();
   await page.getByRole('button', { name: '備份到後端' }).click();
   await expect(page.getByRole('status').filter({ hasText: '已備份到後端' })).toBeVisible();
-  await expect(page.getByText(/上次備份：/)).toBeVisible();
+  await expect(page.getByText(/上次同步：/)).toBeVisible();
 
   if (REAL_BACKEND) {
     const list = await (await fetch(`${BACKEND_URL}/api/v1/backups?app=smartfinance-max`, {
@@ -206,7 +212,11 @@ test('restore from backend merges the latest backup after a safety export', asyn
     });
   }
   await resetAppData(page);
+  // A real local record that differs from the backend: saving the backend
+  // settings must raise the conflict banner, never auto-overwrite.
+  await addTransaction(page, '本機原有交易', '33');
   await setBackend(page, BACKEND_URL, BACKEND_TOKEN);
+  await expect(page.getByRole('alert').filter({ hasText: '未覆蓋任何一邊' })).toBeVisible();
   await openBackendSync(page);
   await page.getByRole('button', { name: '由後端還原' }).click();
   await page.getByRole('dialog', { name: '還原備份' }).getByRole('button', { name: '合併資料' }).click();
@@ -219,6 +229,49 @@ test('restore from backend merges the latest backup after a safety export', asyn
   await expect(page.getByRole('heading', { name: '設定', exact: true })).toBeVisible();
   await page.goto('/#/records');
   await expect(page.getByText('後端還原交易')).toBeVisible();
+  await expect(page.getByText('本機原有交易')).toBeVisible();
+});
+
+test('fragment credentials auto-restore an empty copy and are stripped from the URL', async ({ page }) => {
+  test.skip(REAL_BACKEND, 'mock backend only');
+  const fake = makeFake();
+  await installFake(page, fake);
+  fake.latest = restoreBackupPayload('嵌入還原交易');
+  fake.backups = [{
+    id: '2026-12-22T000000-00000001', app: 'smartfinance-max', filename: 'test.json',
+    receivedAt: new Date().toISOString(), sizeBytes: 1, sha256: 'test',
+  }];
+  await resetAppData(page);
+  await page.evaluate(() => localStorage.removeItem('smartfinance_has_onboarded'));
+  // Fresh load carrying Space fragment credentials (query bust forces a
+  // full navigation, like the iframe embed).
+  await page.goto(`/?embed=1#smartfinance_token=${BACKEND_TOKEN}&smartfinance_backend=${encodeURIComponent(BACKEND_URL)}`);
+  await page.waitForFunction(() => !window.location.hash.includes('smartfinance_token'));
+  await page.goto('/#/records');
+  await expect(page.getByText('嵌入還原交易')).toBeVisible();
+  expect(page.url()).not.toContain(BACKEND_TOKEN);
+});
+
+test('conflict banner keep-local pushes local data after in-app confirmation', async ({ page }) => {
+  test.skip(REAL_BACKEND, 'mock backend only');
+  const fake = makeFake();
+  await installFake(page, fake);
+  fake.latest = restoreBackupPayload('後端衝突交易');
+  fake.backups = [{
+    id: '2026-12-22T000000-00000001', app: 'smartfinance-max', filename: 'test.json',
+    receivedAt: new Date().toISOString(), sizeBytes: 1, sha256: 'test',
+  }];
+  await resetAppData(page);
+  await addTransaction(page, '本機衝突交易', '44');
+  await setBackend(page, BACKEND_URL, BACKEND_TOKEN);
+  const banner = page.getByRole('alert').filter({ hasText: '未覆蓋任何一邊' });
+  await expect(banner).toBeVisible();
+  expect(fake.posts).toHaveLength(0);
+  await banner.getByRole('button', { name: '保留本機' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: '保留本機' }).click();
+  await expect(banner).toBeHidden();
+  expect(fake.posts).toHaveLength(1);
+  expect(JSON.stringify(fake.posts[0])).toContain('本機衝突交易');
 });
 
 test('saving a transaction auto-backs up, and saving without a token still works', async ({ page }) => {
@@ -242,7 +295,7 @@ test('saving a transaction auto-backs up, and saving without a token still works
     expect(JSON.stringify(fake.posts[0])).toContain('自動備份午餐');
   }
   await openBackendSync(page);
-  await expect(page.getByText(/上次備份：/)).toBeVisible();
+  await expect(page.getByText(/上次同步：/)).toBeVisible();
   await expect(page.getByText('未曾備份')).toBeHidden();
 });
 

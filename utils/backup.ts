@@ -17,6 +17,7 @@ export const BACKEND_CREDENTIAL_KEYS = new Set([
   'smartfinance_backend_url',
   'smartfinance_backend_token',
   'smartfinance_backend_last_sync',
+  'smartfinance_backend_sync_base',
   'smartfinance_backend_auto_backup_error',
 ]);
 
