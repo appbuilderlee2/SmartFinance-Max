@@ -209,6 +209,40 @@ const Calendar: React.FC = () => {
                 </button>
             </div>
 
+            {/* Monthly Summary */}
+            <div className="px-4 mb-4">
+                {hasOtherCurrenciesThisMonth && (
+                    <div className="sf-panel p-3 text-xs text-gray-300 mb-3">
+                        本頁統計以 {currency} 計算，已排除其他幣別交易。
+                    </div>
+                )}
+                <div
+                    key={visibleMonth}
+                    data-month-key={`${year}-${String(month + 1).padStart(2, '0')}`}
+                    className="sf-month-summary"
+                    aria-live="polite"
+                    aria-atomic="true"
+                >
+                    <h3 className="sr-only">{year}年{month + 1}月摘要</h3>
+                    <p className="sf-summary-label">本月結餘</p>
+                    <p className="sf-summary-balance">{formatMoney(fromMinorUnits(toMinorUnits(monthlyTotals.income, currency) - toMinorUnits(monthlyTotals.expense, currency), currency), currency)}</p>
+                    <div className="sf-summary-breakdown grid grid-cols-2 gap-4">
+                        <div>
+                            <p className="text-xs text-gray-500">本月收入</p>
+                            <p className="text-lg font-semibold text-green-500">
+                                +{formatMoney(monthlyTotals.income, currency)}
+                            </p>
+                        </div>
+                        <div>
+                            <p className="text-xs text-gray-500">本月支出</p>
+                            <p className="text-lg font-semibold text-red-500">
+                                -{formatMoney(monthlyTotals.expense, currency)}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             {/* Calendar Grid */}
             <div className="sf-calendar-grid">
                 {/* Week day headers */}
@@ -226,40 +260,6 @@ const Calendar: React.FC = () => {
                     onClick={() => setSelectedDay(null)}
                 >
                     {renderCalendarDays()}
-                </div>
-            </div>
-
-            {/* Monthly Summary */}
-            <div className="px-4 mb-4">
-                {hasOtherCurrenciesThisMonth && (
-                    <div className="sf-panel p-3 text-xs text-gray-300 mb-3">
-                        本頁統計以 {currency} 計算，已排除其他幣別交易。
-                    </div>
-                )}
-                <div
-                    key={visibleMonth}
-                    data-month-key={`${year}-${String(month + 1).padStart(2, '0')}`}
-                    className="sf-panel sf-month-summary p-5"
-                    aria-live="polite"
-                    aria-atomic="true"
-                >
-                    <h3 className="text-sm text-gray-400 mb-3">{year}年{month + 1}月摘要</h3>
-                    <p className="sf-summary-label">本月結餘</p>
-                    <p className="sf-summary-balance">{formatMoney(fromMinorUnits(toMinorUnits(monthlyTotals.income, currency) - toMinorUnits(monthlyTotals.expense, currency), currency), currency)}</p>
-                    <div className="sf-summary-breakdown grid grid-cols-2 gap-4">
-                        <div>
-                            <p className="text-xs text-gray-500">收入</p>
-                            <p className="text-lg font-semibold text-green-500">
-                                +{formatMoney(monthlyTotals.income, currency)}
-                            </p>
-                        </div>
-                        <div>
-                            <p className="text-xs text-gray-500">支出</p>
-                            <p className="text-lg font-semibold text-red-500">
-                                -{formatMoney(monthlyTotals.expense, currency)}
-                            </p>
-                        </div>
-                    </div>
                 </div>
             </div>
 

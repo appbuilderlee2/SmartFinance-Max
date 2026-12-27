@@ -3,7 +3,8 @@ import ReactDOM from 'react-dom/client';
 import App from './App';
 import * as serviceWorkerRegistration from './serviceWorkerRegistration';
 import { installBackendSync } from './utils/backendSync';
-import './index.css'; // Import compiled CSS
+import './index.css';
+import './smartfinance3.css';
 
 // Before first render: adopt any fragment credentials handed over by the
 // embedding Space (stripping them without touching the hash route) and

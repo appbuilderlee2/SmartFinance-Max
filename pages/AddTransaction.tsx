@@ -162,14 +162,14 @@ const EntryForm: React.FC<{ initialDraft: EntryDraft | null }> = ({ initialDraft
       {/* Header */}
       <div className="px-4 py-3 grid grid-cols-[1fr_auto_1fr] items-center sf-topbar sticky top-0 z-10">
         <button onClick={() => navigate(-1)} className="text-primary text-base justify-self-start">取消</button>
-        <h2 className="text-lg font-semibold text-white">新增帳目</h2>
+        <h2 className="sf-page-title" aria-label="新增帳目">記帳</h2>
         <span aria-hidden="true" />
       </div>
 
       <fieldset disabled={saving} className="sf-entry-content p-4 space-y-4 flex-1 pb-56 min-w-0">
         {draftWarning && <p role="alert" className="text-sm text-amber-400">草稿暫時未能保存，請勿關閉頁面</p>}
         {/* Transaction Type Toggle */}
-        <div className="flex sf-control rounded-xl p-1">
+        <div className="sf-entry-switch flex sf-control rounded-xl p-1">
           <button
             aria-pressed={transactionType === TransactionType.EXPENSE}
             onClick={() => changeType(TransactionType.EXPENSE)}
@@ -215,7 +215,7 @@ const EntryForm: React.FC<{ initialDraft: EntryDraft | null }> = ({ initialDraft
                 onClick={() => { setSelectedCategory(cat.id); setFormError(''); }}
                 className="flex flex-col items-center gap-2 group"
               >
-                <div className={`w-12 h-12 rounded-full flex items-center justify-center transition-all duration-300 ${selectedCategory === cat.id ? cat.color + ' text-white scale-110 shadow-lg ring-2 ring-white/20' : 'sf-control text-gray-400 group-active:scale-95'
+                <div className={`w-12 h-12 rounded-full flex items-center justify-center transition-all duration-300 ${cat.color + ' sf-colour-icon text-white group-active:scale-95'
                   }`}>
                   <Icon name={cat.icon} size={20} />
                 </div>
@@ -380,9 +380,10 @@ const EntryForm: React.FC<{ initialDraft: EntryDraft | null }> = ({ initialDraft
           onClick={() => setIsNumPadOpen(false)}
         >
           <div 
-            className="fixed bottom-0 left-0 right-0 z-50"
+            className="sf-keyboard fixed bottom-0 left-0 right-0 z-50" role="dialog" aria-label="金額鍵盤"
             onClick={(e) => e.stopPropagation()} // Prevent closing when clicking on the pad itself
           >
+            <div className="sf-key-display"><small>{txCurrency}</small><span aria-live="polite">{getCurrencySymbol(txCurrency)}{amount||'0'}</span></div>
             <NumPad
               onNumber={(num) => {
                 if (num === '.') {

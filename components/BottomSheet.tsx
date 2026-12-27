@@ -24,7 +24,7 @@ export default function BottomSheet({ title, onClose, children }: { title: strin
     };
   }, []);
   return <dialog ref={ref} style={viewport ? { bottom: viewport.bottom, maxHeight: viewport.height * 0.88 } : undefined} aria-label={title} onCancel={event => { event.preventDefault(); onClose(); }} className="sf-sheet" onClick={event => { if (event.target === ref.current) onClose(); }}>
-    <div className="sf-sheet-body">
+    <div className="sf-sheet-body"><div aria-hidden="true" className="sf-grabber"/>
       <header className="flex items-center justify-between gap-3 mb-5"><h2 className="text-xl font-semibold">{title}</h2><button type="button" aria-label="關閉面板" className="p-3" onClick={onClose}><X size={20} /></button></header>
       {children}
     </div>

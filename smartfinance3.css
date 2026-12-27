@@ -1,0 +1,148 @@
+/* Shared across lazy routes, sheets and portal-hosted dialogs. */
+html{
+ --v3-ink:rgb(var(--sf-text-primary));--v3-sub:rgb(var(--sf-text-secondary));
+ --v3-panel:rgb(var(--sf-surface-bg));--v3-wash:rgb(var(--sf-text-primary)/.065);
+ --v3-edge:rgb(var(--sf-text-primary)/.085);--v3-blue:rgb(var(--sf-primary));
+ --v3-radius:18px;--v3-shadow:0 2px 6px rgb(0 12 35/.035);
+ --sf-radius-xl:13px;--sf-radius-2xl:18px;--sf-radius-3xl:23px
+}
+html.theme-applefluid-dark{--sf-app-bg:9 10 13;--sf-surface-bg:28 29 33;--sf-text-secondary:183 186 196;--sf-success:84 216 132;--sf-danger:255 110 105}
+html.theme-applefluid-light{--sf-app-bg:243 245 250;--sf-surface-bg:255 255 255;--sf-primary:0 99 212;--sf-text-secondary:79 88 106;--sf-success:15 122 67;--sf-danger:191 43 48}
+html.theme-figma{--v3-radius:10px}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang HK","Noto Sans TC",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body :is(h1,h2,h3,strong,b,output,.sf-record-amount,.sf-report-value,.sf-credit-amount,.sf-entry-number,.sf-summary-breakdown,.sf-wallet-history){font-variant-numeric:tabular-nums}
+body :is(.sf-page-title,.sf-wallet-header h1,.sf-credit-header h1,.sf-entry-page>.sf-topbar h2){font-size:clamp(26px,7.5vw,32px);line-height:1.24;letter-spacing:-.025em;font-weight:750;color:var(--v3-ink)}
+body :is(.sf-page-header,.sf-wallet-header,.sf-credit-header){min-height:56px}
+body :is(.sf-card,.sf-panel,.sf-sub-group,.sf-credit-panel,.sf-report-surface,.sf-reserve-card,.sf-plan-summary,.sf-credit-timeline>section,.sf-empty-state){
+ border-radius:var(--v3-radius);border:1px solid var(--v3-edge);box-shadow:var(--v3-shadow)}
+body :is(.sf-panel,.sf-sub-group,.sf-credit-panel,.sf-report-surface,.sf-reserve-card):not(.sf-wave,.ac-account,.sf-hero-bg){background-color:var(--v3-panel)}
+body :is(.sf-topbar,.sf-hub-header){background:rgb(var(--sf-app-bg)/.96);color:var(--v3-ink);border-bottom:1px solid var(--v3-edge);box-shadow:none}
+body :is(.sf-control,.sf-field,.sf-service-search,.sf-settings-search){border-radius:13px;border:1px solid var(--v3-edge);background-color:var(--v3-wash);box-shadow:none}
+body :is(input,textarea,select):not([type=range],[type=checkbox],[type=radio],[type=color]){max-width:100%;color:var(--v3-ink);accent-color:var(--v3-blue)}
+body :is(input,textarea,select):focus-visible,body button:focus-visible{outline:2px solid var(--v3-blue);outline-offset:2px}
+body :is(input,textarea)::placeholder{color:var(--v3-sub);opacity:.85}
+body :is(.sf-primary-button,.sf-entry-save button,.sf-add-button,.sf-number-grid button.bg-primary){background:linear-gradient(175deg,#ffffff19,transparent 70%),var(--v3-blue);color:white;border:0;font-weight:650;box-shadow:none}
+body :is(.sf-primary-button,.sf-entry-save button){border-radius:14px;min-height:46px}
+body :is(.sf-entry-switch,.sf-hub-tabs,.sf-credit-tabs,.ac-tabs){padding:4px;border-radius:14px;gap:3px;background:var(--v3-wash);border:0}
+body :is(.sf-entry-switch,.sf-hub-tabs,.sf-credit-tabs,.ac-tabs)>button{border-radius:11px;min-height:38px;font-weight:600}
+body :is(.sf-entry-switch,.sf-hub-tabs,.sf-credit-tabs,.ac-tabs)>button:is([aria-pressed=true],[aria-current=page],[aria-selected=true]){background:var(--v3-blue);color:#fff;box-shadow:0 1px 4px #0001}
+body :is(.sf-settings-row,.sf-record-row,.sf-report-row,.sf-service-row,.sf-wallet-row,.sf-credit-card-row,.bank-money,.sf-wallet-history){border-color:var(--v3-edge);font-variant-numeric:tabular-nums}
+body :is(.sf-record-row,.sf-service-row,.sf-credit-card-row,.sf-wallet-row,.sf-report-row){min-height:58px;gap:10px}
+body :is(.sf-wallet-history,.sf-record-row,.sf-credit-card-row,.sf-service-row) :is(small,.text-xs){line-height:1.45}
+body :is(.sf-overview,.sf-credit-center,.sf-calendar-page,.sf-settings-page,.sf-hub-page,.sf-entry-content,.sf-planning,.sf-reports-page,.sf-records-page){min-width:0}
+body :is(.sf-settings-icon,.sf-service-icon){border-radius:11px;box-shadow:inset 0 1px 1px #ffffff35}
+body .sf-settings-row{min-height:66px;gap:12px}
+body .sf-settings-groups{gap:18px}
+body .sf-settings-title{font-weight:600}
+body .sf-settings-subtitle{color:var(--v3-sub);line-height:1.4}
+body .sf-settings-search,body .sf-service-search{min-height:46px}
+body .sf-settings-group{padding-inline:16px}
+body .sf-settings-icon-finance{background:linear-gradient(140deg,#41b57c,#167151)}
+body .sf-settings-icon-appearance{background:linear-gradient(145deg,#ae83fc,#6540cc)}
+body .sf-settings-icon-security{background:linear-gradient(135deg,#5899cc,#345487)}
+/* Keep the navigation action measured by BottomNavigation, including the home indicator. */
+html body nav.sf-tabbar{bottom:0;left:0;right:0;width:100%;max-width:620px;margin:auto;background:rgb(var(--sf-app-bg)/.97);border:0;border-top:1px solid var(--v3-edge);border-radius:0;padding:5px 8px max(6px,var(--sf-safe-bottom));box-shadow:none}
+html body .sf-tabbar .sf-nav-item{color:var(--v3-sub);border-radius:12px;min-height:52px;gap:4px}
+html body .sf-tabbar .sf-nav-item[aria-current=page]{color:var(--v3-blue);background:transparent}
+html body .sf-tabbar .sf-nav-item[aria-current=page]::before{display:none}
+body .sf-tabbar .sf-nav-label{font-weight:550;font-size:clamp(10px,2.95vw,12px)}
+body .sf-tabbar .sf-nav-item svg{width:22px;height:22px}
+/* Transaction entry */
+body .sf-entry-page>.sf-topbar{display:flex;flex-direction:row-reverse;justify-content:space-between;border:0;max-width:600px;width:100%;margin-inline:auto}
+.sf-entry-page>.sf-topbar>span{display:none}
+body .sf-entry-content{padding-top:0}
+body .sf-entry-page .sf-entry-amount{align-items:flex-end;min-height:80px;background:none;border:0;padding:6px 2px;box-shadow:none}
+body .sf-entry-number{align-items:baseline;justify-content:flex-end;color:var(--v3-ink)}
+.sf-entry-number span:first-child{font-size:clamp(22px,6vw,30px);color:var(--v3-ink);font-weight:600}
+.sf-entry-number span:last-child{font-size:clamp(36px,10vw,50px);line-height:1.15;font-weight:680;min-width:0;overflow-wrap:anywhere;text-align:right;color:var(--v3-ink)}
+body .sf-category-grid{gap:8px}
+body .sf-category-grid button{gap:6px;min-height:70px}
+body .sf-category-grid .sf-colour-icon{width:44px;height:44px;color:white;box-shadow:inset 0 2px 3px #ffffff40,inset 0 -4px 9px #0002}
+.sf-category-grid [aria-pressed=true] .sf-colour-icon{outline:2px solid var(--v3-blue);outline-offset:3px}
+body .sf-category-grid .sf-category-name{color:var(--v3-ink);font-size:13px}
+.sf-keyboard{max-width:560px;margin:auto;background:var(--v3-panel);border-radius:24px 24px 0 0;max-height:93dvh;overflow:auto;padding-bottom:var(--sf-safe-bottom)}
+.sf-key-display{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:20px 20px 0;font-weight:650;font-size:32px;text-align:right;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.sf-key-display small{font-size:14px;color:var(--v3-sub)}
+body .sf-number-grid{gap:8px;box-shadow:none;background:transparent;border:none}
+body .sf-number-grid button{border-radius:12px;height:clamp(44px,6.5dvh,58px);font-variant-numeric:tabular-nums}
+body .sf-number-grid button.row-span-2{height:auto}
+body .sf-number-grid button[aria-label=刪除一位]{color:rgb(var(--sf-danger))}
+/* Calendar */
+body .sf-month-toolbar button{border-radius:50%;background:var(--v3-wash)}
+body .sf-month-summary{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:8px;padding:0}
+.sf-month-summary .sf-summary-breakdown{grid-column:1/-1;grid-row:1;border:0;padding:0;gap:10px}
+.sf-summary-breakdown>div{padding:12px 14px;border-radius:15px;background:var(--v3-panel);border:1px solid var(--v3-edge);min-width:0}
+body .sf-summary-breakdown .text-green-500{color:rgb(var(--sf-success))}
+body .sf-summary-breakdown .text-red-500{color:rgb(var(--sf-danger))}
+body .sf-summary-breakdown .text-lg{font-size:clamp(16px,4.8vw,22px);line-height:1.25;font-weight:680}
+body .sf-month-summary .sf-summary-balance{margin:0;font-size:16px;text-align:right}
+body .sf-calendar-grid{margin:0 16px 16px;padding:4px 6px 10px;border-radius:18px;background:var(--v3-panel);border:1px solid var(--v3-edge)}
+body .sf-calendar-day{min-height:46px;gap:1px;overflow:hidden}
+.sf-calendar-day>div{max-width:100%;width:100%}
+body .sf-calendar-day .sf-day-number{font-weight:600;font-size:15px}
+.sf-calendar-page .sf-panel .cursor-pointer{gap:8px;min-height:48px}
+.sf-calendar-page .sf-panel .cursor-pointer>span{max-width:46%;overflow-wrap:anywhere;text-align:right}
+/* Account and bill surfaces */
+html body :is(.sf-wallet,.sf-credit-center) .sf-wave{background:linear-gradient(110deg,#071735 5%,#092657 55%,#063884);color:#fff;isolation:isolate;position:relative;overflow:hidden;border:1px solid #468aff52;border-radius:20px;padding:18px;box-shadow:0 5px 16px #03162f18}
+html body .sf-wave::before{content:"";position:absolute;inset:0;background:url('./assets/summary-wave.svg') center/100% 100% no-repeat;z-index:-1;pointer-events:none}
+html body .sf-wave .summary-unit{color:#fff}
+html body .sf-wave :is(strong,.sf-credit-amount){font-size:clamp(26px,7.8vw,36px);font-weight:700;font-variant-numeric:tabular-nums;line-height:1.28;margin:7px 0;overflow-wrap:anywhere}
+.sf-credit-center .sf-plastic-title{display:flex;gap:12px;align-items:center;min-width:0;width:100%}
+.sf-plastic-title strong{min-width:0}
+.sf-chip{display:block;width:40px;height:29px;border:1px solid #845726;border-radius:7px;background:linear-gradient(90deg,transparent 30%,#865f22 31%,transparent 34% 66%,#885b24 68%,transparent 70%),linear-gradient(transparent 46%,#916728 49%,transparent 53%),linear-gradient(120deg,#fff0b4,#daa855,#ffe49a)}
+html body .sf-credit-center .sf-credit-art-large{min-height:190px;padding:20px;gap:18px}
+html body .sf-credit-art-large span{font-size:clamp(13px,3.7vw,17px);letter-spacing:1.3px}
+body .sf-wallet-header h1{margin-right:auto}
+body .sf-wallet-header{gap:0}
+body .sf-wallet-section-title{margin:12px 0 4px}
+body .sf-wallet-section-title h2{font-weight:650;font-size:18px;color:var(--v3-ink)}
+body .sf-wallet .sf-wallet-row{min-height:62px;padding:11px 14px}
+body .sf-wallet .ac-alert{padding:12px;border:1px solid #f59e0b45;background:#f59e0b1c}
+body .sf-wallet .ticket,body .bank-deck .bank-pass{border-radius:18px}
+body .sf-wallet .ticket-top,body .bank-main{font-variant-numeric:tabular-nums}
+/* Dialogs share the same surfaces and safe-area spacing as full-page editors. */
+html body dialog.sf-sheet,html body [data-sf-dialog],body .fixed.inset-0>.sf-panel{color:var(--v3-ink);background:var(--v3-panel);border:1px solid var(--v3-edge);box-shadow:0 15px 65px #0003}
+body dialog.sf-sheet{border-radius:24px 24px 0 0;overscroll-behavior:contain}
+body dialog.sf-sheet::backdrop{background:#03081480;backdrop-filter:blur(6px)}
+body .sf-sheet-body{padding:9px 18px max(22px,calc(var(--sf-safe-bottom) + 14px))}
+.sf-grabber{width:38px;height:5px;background:rgb(var(--sf-text-primary)/.24);border-radius:6px;margin:0 auto 12px}
+body .sf-sheet-body>header{margin-bottom:16px}
+body .sf-sheet-body>header>button{min-height:44px;min-width:44px;border-radius:50%;background:var(--v3-wash);display:grid;place-items:center}
+body :is(.sf-sheet,[data-sf-dialog]) h2{font-size:20px;font-weight:670;overflow-wrap:anywhere}
+body [data-sf-dialog]{border-radius:22px}
+body :is(.sf-sheet,[data-sf-dialog]) :is(input,select,textarea):not([type=checkbox],[type=radio],[type=color]){min-width:0;font-size:16px}
+body :is(.sf-sheet,[data-sf-dialog]) button:not(.sf-service-row){min-height:44px}
+body :is(.sf-sheet,[data-sf-dialog]) button.bg-red-600{color:white}
+@media(min-width:640px){body dialog.sf-sheet{inset:0;margin:auto;border-radius:24px}body .sf-grabber{display:none}body .sf-sheet-body{padding:22px}}
+@media(max-width:360px){body .sf-wallet-header button{min-width:40px}body .sf-wallet-header{gap:0}body .sf-summary-breakdown>div{padding:10px}body .sf-wallet .ticket-top{gap:5px}body .sf-wallet .ticket-top b{font-size:14px}}
+@media(prefers-reduced-motion:no-preference){
+ .sf-sheet[open],.sf-keyboard,[data-sf-dialog]{animation:v3-rise .19s ease-out}
+ @keyframes v3-rise{from{opacity:.35;transform:translateY(12px)}}
+}
+/* Preserve contrast on tinted controls even when a light theme remaps text-white. */
+html body :is(.sf-entry-switch,.sf-hub-tabs,.ac-tabs,.sf-credit-tabs)>button[aria-pressed=true],
+html body .sf-category-grid .sf-colour-icon,html body .sf-entry-save button,html body .sf-number-grid button.bg-primary,
+html body .sf-primary-button,html body [data-sf-dialog] button.bg-red-600{color:#fff!important}
+body .sf-entry-page .sf-entry-switch>button[aria-pressed=true]{background:#0865d8}
+body .sf-entry-page .sf-entry-amount{margin-top:6px}
+body .sf-entry-page .sf-entry-content{padding-bottom:calc(175px + var(--sf-safe-bottom))}
+body .sf-entry-page .sf-entry-content>*{scroll-margin-bottom:calc(150px + var(--sf-safe-bottom))}
+body .sf-entry-page .sf-topbar{padding-block:8px}
+body .sf-entry-save button{min-height:46px;padding-block:12px}
+body .sf-entry-save{border-radius:15px;box-shadow:0 12px 0 rgb(var(--sf-app-bg)),0 -8px 15px rgb(var(--sf-app-bg)/.7)}
+body .sf-entry-page .sf-control input[type=date]{min-height:24px}
+body .sf-wallet [data-testid=wallet-section-savings]>.sf-wallet-empty{border:1px dashed rgb(var(--sf-primary)/.45);background:rgb(var(--sf-primary)/.06);border-radius:18px;color:var(--v3-blue);font-weight:600;min-height:112px}
+body .sf-sub-manager .sf-sub-summary{border-radius:18px;background:linear-gradient(115deg,rgb(var(--sf-primary)/.12),transparent),var(--v3-panel)}
+body .sf-credit-preview{display:block;width:100%;margin-top:14px;text-align:left}
+body .sf-credit-preview .sf-credit-art-large{box-shadow:0 6px 16px #080d211a}
+body .sf-credit-preview .sf-plastic-title strong{color:#fff}
+html.theme-applefluid-light .sf-wave .text-gray-400{color:#dceaff!important}
+body .sf-settings-page .sf-panel .sf-settings-row{border-radius:0}
+@media(max-height:760px),(max-width:360px){
+ body .sf-entry-page .sf-entry-amount{min-height:62px;margin-top:0}
+ body .sf-entry-page .sf-category-grid{row-gap:4px}
+ body .sf-entry-page .sf-category-grid button{min-height:64px;padding-block:3px}
+ body .sf-entry-page .sf-category-grid .sf-colour-icon{height:38px;width:38px}
+ body .sf-entry-content>div{margin-top:10px}
+ body .sf-entry-content .sf-panel{padding-block:12px}
+}

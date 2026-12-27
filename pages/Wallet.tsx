@@ -157,7 +157,7 @@ export default function Wallet({mode='all'}:{mode?:'savings'|'passes'|'all'}) {
       <button disabled={busy} className="sf-wallet-delete" onClick={() => run(async () => { if (!await showAppConfirm('將移除卡券及使用紀錄，已有支出會保留。', { title: '刪除卡券？', confirmLabel: '刪除卡券', destructive: true })) return; await removeWalletItem(selected.id); setParams({}); })}>刪除卡券</button>
     </> : <>
       {searching && <label className="sf-service-search"><Search size={20}/><input autoFocus aria-label="搜尋錢包" value={query} onChange={e=>setQuery(e.target.value)} placeholder="搜尋名稱" type="search"/></label>}
-      {!passesOnly&&<div className="ac-hero">
+      {!passesOnly&&<div className="ac-hero sf-wave">
         <button aria-label={hidden?'顯示金額':'隱藏金額'} onClick={()=>hide(!hidden)}>{hidden?<EyeOff/>:<Eye/>}</button>
         {codes.length>1&&<select className="summary-unit" aria-label="總儲蓄幣別" value={codes.includes(summaryUnit)?summaryUnit:codes[0]} onChange={e=>setSummaryUnit(e.target.value as Currency)}>{codes.map(c=><option key={c}>{c}</option>)}</select>}
         {[codes.includes(summaryUnit)?summaryUnit:codes[0]||currency].map(code=>{
