@@ -60,6 +60,7 @@ export default function Wallet() {
   }
   const [hidden, hide] = useState(false);
   const [searching, search] = useState(false);
+  const [summaryUnit,setSummaryUnit]=useState(currency);
   const codes = [...new Set(savingsAccounts.map(a=>a.currency))];
   const limit = parseLocalYMD(today)!;
   limit.setDate(limit.getDate()+7);
@@ -152,7 +153,8 @@ export default function Wallet() {
       {searching && <label className="sf-service-search"><Search size={20}/><input autoFocus aria-label="搜尋錢包" value={query} onChange={e=>setQuery(e.target.value)} placeholder="搜尋名稱" type="search"/></label>}
       <div className="ac-hero">
         <button aria-label={hidden?'顯示金額':'隱藏金額'} onClick={()=>hide(!hidden)}>{hidden?<EyeOff/>:<Eye/>}</button>
-        {(codes.length?codes:[currency]).map(code=>{
+        {codes.length>1&&<select className="summary-unit" aria-label="總儲蓄幣別" value={codes.includes(summaryUnit)?summaryUnit:codes[0]} onChange={e=>setSummaryUnit(e.target.value as Currency)}>{codes.map(c=><option key={c}>{c}</option>)}</select>}
+        {[codes.includes(summaryUnit)?summaryUnit:codes[0]||currency].map(code=>{
           const group=savingsAccounts.filter(a=>a.currency===code);
           const total=sumMoney(group.map(a=>savingsBalance(a,savingsAccounts,transactions)),code);
           const interest=sumMoney(group.flatMap(a=>savingsInterest(a,transactions)).filter(t=>{
@@ -229,7 +231,7 @@ const walletStyle = `
 .ac-hero{border-radius:20px;padding:18px;color:white;background:repeating-radial-gradient(ellipse at 130% 135%,transparent 0 6px,#67ceff33 7px,transparent 8px),linear-gradient(115deg,#021744,#0057dc);font-size:14px;position:relative;isolation:isolate;overflow:hidden}
 .ac-hero:before{content:"";position:absolute;inset:0;background:linear-gradient(100deg,#021744 25%,transparent);z-index:-1}
 .ac-hero button{float:right;width:44px;height:44px;display:grid;place-items:center}
-.ac-hero strong{display:block;font-size:clamp(24px,7.8vw,34px);letter-spacing:-1px;overflow-wrap:anywhere;margin:2px 0}
+.summary-unit{float:right;margin:4px 8px 0 0;padding:6px 10px;background:#ffffff25;color:white;border-radius:12px;font-size:14px}.summary-unit option{color:#111;background:white}.ac-hero strong{clear:both;display:block;font-size:clamp(24px,7.8vw,34px);letter-spacing:-1px;overflow-wrap:anywhere;margin:2px 0}
 .ac-hero div+div{border-top:1px solid #ffffff40;margin-top:12px;padding-top:12px}
 .ac-tabs,.ac-alert{display:flex;align-items:center;background:rgb(var(--sf-text-primary)/.07);border-radius:13px;margin:12px 0;padding:3px}
 .ac-tabs button{flex:1;min-height:39px;border-radius:10px;font-weight:600;font-size:14px}
