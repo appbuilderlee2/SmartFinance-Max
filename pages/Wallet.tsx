@@ -1,3 +1,4 @@
+import {Regional,brand} from '../components/Regional';
 import {poolArt,wool} from '../components/BankMark';
 import { useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -69,9 +70,10 @@ export default function Wallet() {
     cards: filter !== 'subscription' && filter !== 'savings' ? <section data-testid="wallet-section-cards" className="sf-wallet-cards"><div className="sf-wallet-section-title"><h2>卡券</h2><select aria-label="卡券狀態" value={status} onChange={e => setStatus(e.target.value)}><option value="active">可使用</option><option value="used">已用完</option><option value="expired">已過期</option><option value="all">全部狀態</option></select></div>
       {filter!=='all' && <nav className="ac-tabs">{([['cards','全部'],['stored','儲值卡'],['count','次數卡'],['voucher','禮券']] as const).map(([k,v])=><button key={k} aria-pressed={filter===k} onClick={()=>setFilter(k)}>{v}</button>)}</nav>}
       <div className="ac-stack">{visible.map(item=>{
+        const preset=brand(item.name);
         const tone=/coles/i.test(item.name)?'red':/woolworth|woolies/i.test(item.name)?'green':/泳|swim/i.test(item.name)?'pool':item.kind;
-        return <button key={item.id} style={tone==='pool'?{backgroundImage:'linear-gradient(#07859a 0%,#07859a 25%,transparent 54%),url('+poolArt+')',backgroundSize:'100% 100%,100% 74%',backgroundPosition:'bottom',backgroundRepeat:'no-repeat'}:undefined} className={'ac-pass '+tone} onClick={()=>{setParams({id:item.id});setError('')}}>
-          <span>{tone==='pool'?<Waves/>:tone==='green'?<img src={wool} alt="" style={{width:30,borderRadius:12}}/>:tone==='red'?null:walletIcons[item.kind]}<strong>{item.name}</strong><b>{hidden?'••••':item.kind==='count'?walletBalance(item,transactions)+' / '+(item.openingBalance+item.events.reduce((n,e)=>n+(e.kind==='add'?e.amount:0),0)):remaining(item)}</b></span>
+        return <button key={item.id} style={tone==='pool'?{backgroundImage:'linear-gradient(#07859a 0%,#07859a 25%,transparent 54%),url('+poolArt+')',backgroundSize:'100% 100%,100% 74%',backgroundPosition:'bottom',backgroundRepeat:'no-repeat'}:preset && tone===item.kind?{backgroundColor:'#'+preset[2],backgroundImage:'radial-gradient(ellipse at 100% 100%,#ffffff28,transparent 54%),repeating-radial-gradient(circle at 110% 140%,transparent 0 12px,#ffffff13 13px 14px)'}:undefined} className={'ac-pass '+tone} onClick={()=>{setParams({id:item.id});setError('')}}>
+          <span>{tone==='pool'?<Waves/>:tone==='green'?<img src={wool} alt="" style={{width:30,borderRadius:12}}/>:tone==='red'?null:preset?<small style={{display:'inline-block',flexShrink:0}}>{preset[1]}</small>:walletIcons[item.kind]}<strong>{item.name}</strong><b>{hidden?'••••':item.kind==='count'?walletBalance(item,transactions)+' / '+(item.openingBalance+item.events.reduce((n,e)=>n+(e.kind==='add'?e.amount:0),0)):remaining(item)}</b></span>
           <small>{statusLabel(item)}</small>
         </button>
       })}</div>
@@ -136,6 +138,7 @@ function WalletForm({ original, kind, currency, busy, onSave, onError }: { origi
     onSave({ id: id.current, name: name.trim(), kind, currency: unit, openingBalance: balance, faceValue: kind === 'voucher' ? faceValue : undefined, expiresOn: expires || undefined, notes, events: original?.events || [] });
   };
   return <form onSubmit={submit}><fieldset disabled={busy} className="sf-wallet-form">
+    <Regional kind={kind} onPick={(n,c)=>{setName(n);if(!original)setUnit(c)}}/>
     <label>名稱<input autoComplete="off" className="sf-field" value={name} onChange={e => setName(e.target.value)} placeholder={kind === 'stored' ? '例如超市禮品卡' : kind === 'count' ? '例如游泳十次卡' : '例如餐飲禮券'} /></label>
     <label>幣別<select aria-label="幣別" className="sf-field" disabled={locked} value={unit} onChange={e => setUnit(e.target.value as Currency)}>{Object.values(Currency).map(code => <option key={code}>{code}</option>)}</select></label>
     {locked ? <small>已有紀錄，幣別及起始{kind === 'stored' ? '餘額' : '數量'}已鎖定。仍可修改名稱、到期日及備註。</small>
