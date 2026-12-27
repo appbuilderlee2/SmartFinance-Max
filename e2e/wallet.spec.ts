@@ -162,3 +162,29 @@ for (const kind of ['儲值卡','次數卡','禮券']) {
   await expect(page.locator('.sf-wallet-balance strong')).toContainText(kind==='儲值卡'?'20':'14');
  });
 }
+
+test('pass deck retains drag and arrow order after reload',async({page})=>{
+ await page.goto('/#/wallet');
+ for(const name of ['Woolworths','Coles','游泳次數卡']){
+  await createCard(page,name==='游泳次數卡'?'次數卡':'儲值卡',name,'7');
+  await page.getByRole('button',{name:'返回錢包'}).click();
+ }
+ const names=page.locator('.deck .pass-name');
+ await expect(names).toHaveText(['Woolworths','Coles','游泳次數卡']);
+ await page.locator('.deck').scrollIntoViewIfNeeded();
+ const grip=page.locator('.pass-grip');
+ const a=(await grip.first().boundingBox())!,b=(await grip.nth(1).boundingBox())!;
+ await page.mouse.move(a.x+16,a.y+20);
+ await page.mouse.down();
+ await page.mouse.move(b.x+16,b.y+20,{steps:8});
+ await page.mouse.up();
+ await expect(names).toHaveText(['Coles','Woolworths','游泳次數卡']);
+ await page.locator('.ticket').last().click();
+ await expect(page.locator('.enlarged strong')).toHaveText('7 次');
+ await page.getByRole('button',{name:'上移',exact:true}).click();
+ await expect(page.locator('.pass-position span')).toHaveText('2 / 3');
+ await page.getByRole('button',{name:'收起卡券'}).click();
+ await expect(names).toHaveText(['Coles','游泳次數卡','Woolworths']);
+ await page.reload();
+ await expect(names).toHaveText(['Coles','游泳次數卡','Woolworths']);
+});
