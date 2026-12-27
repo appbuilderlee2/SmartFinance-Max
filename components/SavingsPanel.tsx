@@ -9,7 +9,7 @@ import { makeId } from '../utils/id';
 import BottomSheet from './BottomSheet';
 
 const labels={deposit:'存入',withdraw:'提取',interest:'利息',transfer:'轉帳'};
-export default function SavingsPanel(){
+export default function SavingsPanel({query='',compact=false,hidden=false}:{query?:string;compact?:boolean;hidden?:boolean}={}){
  const {savingsAccounts:accounts,transactions,currency,saveSavingsAccount,addSavingsEvent,updateSavingsEvent,deleteSavingsEvent}=useData();
  const navigate=useNavigate();
  const [selected,setSelected]=useState('');
@@ -75,8 +75,9 @@ export default function SavingsPanel(){
  return <section aria-label="儲蓄戶口" data-testid="wallet-section-savings">
   <div className="sf-wallet-section-title"><h2>儲蓄</h2><button onClick={()=>open('new')}>＋ 新增戶口</button></div>
   {!account ? <>
-   {[...new Set(accounts.map(a=>a.currency))].map(code=><div className="sf-sub-group p-4 mb-3" key={code}><small>{code} 儲蓄總額</small><h3 className="text-2xl font-bold">{formatMoney(sumMoney(accounts.filter(a=>a.currency===code).map(a=>savingsBalance(a,accounts,transactions)),code),code)}</h3></div>)}
-   <div className="sf-sub-group">{accounts.map(a=><button key={a.id} className="sf-wallet-row" onClick={()=>setSelected(a.id)}><span><strong>{a.name}</strong><small>{a.currency}</small></span><b>{formatMoney(savingsBalance(a,accounts,transactions),a.currency)}</b></button>)}{!accounts.length && <button className="sf-wallet-empty" onClick={()=>open('new')}>新增第一個儲蓄戶口</button>}</div>
+   {!compact && [...new Set(accounts.map(a=>a.currency))].map(code=><div className="sf-sub-group p-4 mb-3" key={code}><small>{code} 儲蓄總額</small><h3 className="text-2xl font-bold">{formatMoney(sumMoney(accounts.filter(a=>a.currency===code).map(a=>savingsBalance(a,accounts,transactions)),code),code)}</h3></div>)}
+   <div className="sf-sub-group">{accounts.filter(a=>a.name.toLowerCase().includes(query.trim().toLowerCase())).map(a=><button key={a.id} className="sf-wallet-row" onClick={()=>setSelected(a.id)}>
+    <i style={{background:/commbank|commonwealth/i.test(a.name)?'#ffcf19':/up bank/i.test(a.name)?'#ff6042':'#0065ac',color:/commbank|commonwealth/i.test(a.name)?'#171717':'white',borderRadius:10,width:36,lineHeight:'36px',textAlign:'center',fontStyle:'normal',fontWeight:800,fontSize:13,flexShrink:0}}>{/anz/i.test(a.name)?'ANZ':/commbank|commonwealth/i.test(a.name)?'◆':a.name.slice(0,2).toUpperCase()}</i><span><strong>{a.name}</strong><small>{a.currency}</small></span><b>{hidden ? "••••" : formatMoney(savingsBalance(a,accounts,transactions),a.currency)}</b></button>)}{!accounts.length && <button className="sf-wallet-empty" onClick={()=>open('new')}>新增第一個儲蓄戶口</button>}</div>
   </>:<>
    <div className="flex items-center justify-between"><button className="text-primary py-3" onClick={()=>setSelected('')}>返回儲蓄戶口</button>
     <button className="text-primary py-3" onClick={()=>open('edit')}>編輯戶口</button>
