@@ -9,7 +9,8 @@ test('income follows selected categories through save, edit and reload', async (
  await page.goto('/#/add');
  await page.getByRole('button',{name:'收入',exact:true}).click();
  await expect(page.getByLabel('收入來源')).toHaveCount(0);
- await page.getByRole('navigation',{name:'主要導航'}).getByRole('button',{name:'總覽',exact:true}).click();
+ await page.getByRole('navigation',{name:'主要導航'}).getByRole('button',{name:'設定',exact:true}).click();
+ await page.getByRole('button',{name:'總覽',exact:true}).click();
  await page.getByRole('navigation',{name:'主要導航'}).getByRole('button',{name:'記帳',exact:true}).click();
  await expect(page.getByLabel('收入來源')).toHaveCount(0);
  await page.getByRole('button',{name:'輸入金額'}).click();

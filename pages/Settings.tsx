@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  AlertTriangle, ChevronRight, CloudOff, CloudUpload, Database, FileDown,
+  BarChart3, AlertTriangle, ChevronRight, CloudOff, CloudUpload, Database, FileDown,
   Wallet, Globe, Info, Palette, RefreshCw, Search, ShieldCheck, Upload, X,
 } from 'lucide-react';
 import { useData } from '../contexts/DataContext';
@@ -409,6 +409,11 @@ const Settings: React.FC = () => {
         </div>
       )}
 
+      {!section && !query && <button className="sf-panel sf-settings-row w-full" aria-label="總覽" onClick={()=>navigate('/')}>
+        <span className="sf-settings-icon sf-settings-icon-finance"><BarChart3 size={19}/></span>
+        <span className="sf-settings-copy"><span className="sf-settings-title">總覽</span><span className="sf-settings-subtitle">收支摘要、帳目明細、統計及預算</span></span>
+        <ChevronRight size={17} className="sf-settings-chevron"/>
+      </button>}
       {!section && !query && <nav aria-label="設定分類" className="sf-settings-groups">
         {[groups.slice(0, 3), groups.slice(3)].map((group, index) => <div key={index} className="sf-panel sf-settings-group">
           {group.map(([id, title, subtitle], row) => { const GroupIcon = groupIcons[index * 3 + row]; return <button key={id} className="sf-settings-row" onClick={() => setParams({ section: id })}>

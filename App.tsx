@@ -189,6 +189,8 @@ const App: React.FC = () => {
           {/* App routes (no login required) */}
           <Route path="/" element={<Suspense fallback={<Layout><Loading /></Layout>}><Layout><OverviewShell><Dashboard /></OverviewShell></Layout></Suspense>} />
           <Route path="/wallet" element={<Suspense fallback={<Layout><Loading /></Layout>}><Layout><WalletPage /></Layout></Suspense>} />
+          <Route path="/savings" element={<Suspense fallback={<Layout><Loading /></Layout>}><Layout><WalletPage key="savings" mode="savings" /></Layout></Suspense>} />
+          <Route path="/passes" element={<Suspense fallback={<Layout><Loading /></Layout>}><Layout><WalletPage key="passes" mode="passes" /></Layout></Suspense>} />
           <Route path="/planning" element={<Suspense fallback={<Layout><Loading /></Layout>}><Layout><PlanningPage /></Layout></Suspense>} />
 
           <Route
