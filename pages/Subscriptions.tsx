@@ -134,7 +134,7 @@ const Subscriptions: React.FC = () => {
                               <p className="text-xs text-gray-400">分類: {catName}</p>
                               {daysLeft !== null && subscriptionActive(sub) && (
                                  <p className="text-[11px] text-primary mt-1">
-                                    {sub.recordingMode === 'track' && daysLeft <= 0 ? '只追蹤 · 待核對' : daysLeft < 0 ? `已逾期 ${Math.abs(daysLeft)} 天` : `距扣款還有 ${daysLeft} 天`}
+                                    {sub.recordingMode === 'track' && daysLeft < 0 ? '只追蹤 · 待核對' : daysLeft < 0 ? `已逾期 ${Math.abs(daysLeft)} 天` : daysLeft === 0 ? '今日扣款' : `距扣款還有 ${daysLeft} 天`}
                                  </p>
                               )}
                               {subscriptionActive(sub) && sub.trialEndDate && sub.trialEndDate > today && <p className="text-xs text-primary">試用至 {sub.trialEndDate}</p>}

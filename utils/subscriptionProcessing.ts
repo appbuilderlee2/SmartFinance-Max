@@ -1,6 +1,6 @@
 import { Category, Currency, Subscription, Transaction, TransactionType } from '../types';
 import { parseDate, parseLocalYMD, toLocalYMD } from './date';
-import { advanceSubscriptionDate, subscriptionActive, subscriptionAmount } from './subscriptionSchedule';
+import { advanceSubscriptionDate, nextChargeDate, subscriptionActive, subscriptionAmount } from './subscriptionSchedule';
 
 type ProcessInput = {
   subscriptions: Subscription[];
@@ -40,7 +40,37 @@ export function processDueSubscriptions(input: ProcessInput): ProcessResult {
   };
 
   const updated = input.subscriptions.map((subscription) => {
-    if (!subscriptionActive(subscription) || subscription.recordingMode === 'track') return subscription;
+    if (!subscriptionActive(subscription)) return subscription;
+    if (subscription.recordingMode === 'track') {
+      // Track-only: never post to the ledger. Once the charge date has
+      // passed, roll the stored date forward by whole cycles so the next
+      // charge date is shown; due today stays today and rolls tomorrow.
+      // One-off (non-renewing) plans stay put for manual review.
+      if (subscription.autoRenewal === false) return subscription;
+      const initial = parseLocalYMD(subscription.nextBillingDate);
+      const charge = parseLocalYMD(nextChargeDate(subscription));
+      if (!initial || !charge) return subscription;
+      const anchorDay = subscription.billingAnchorDay || initial.getDate();
+      let nextDate = charge;
+      let lastSkipped = '';
+      let iterations = 0;
+      while (toLocalYMD(nextDate) < todayYmd && iterations < 500) {
+        lastSkipped = toLocalYMD(nextDate);
+        nextDate = advanceSubscriptionDate(nextDate, { ...subscription, billingAnchorDay: anchorDay });
+        iterations += 1;
+      }
+      if (!lastSkipped) return subscription;
+      changed = true;
+      return {
+        ...subscription,
+        nextBillingDate: toLocalYMD(nextDate),
+        billingAnchorDay: anchorDay,
+        // Mark skipped track periods as processed so switching to auto
+        // later never backfills them.
+        lastProcessedDate: subscription.lastProcessedDate && subscription.lastProcessedDate > lastSkipped
+          ? subscription.lastProcessedDate : lastSkipped,
+      };
+    }
     const initial = parseLocalYMD(subscription.nextBillingDate);
     if (!initial) return subscription;
 

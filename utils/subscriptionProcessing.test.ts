@@ -122,6 +122,103 @@ describe('subscription processing', () => {
   });
 });
 
+describe('track-only subscriptions roll forward without posting', () => {
+  const track = (patch: Record<string, unknown> = {}) => ({
+    id: 'tracked', name: 'Tracked', amount: 10, billingCycle: 'Monthly' as const,
+    nextBillingDate: '2026-05-15', recordingMode: 'track' as const, status: 'active' as const, ...patch,
+  });
+  const run = (subscription: ReturnType<typeof track>, today: Date) => processDueSubscriptions({
+    subscriptions: [subscription], transactions: [], categories,
+    defaultCurrency: Currency.HKD, today, makeTransactionId: () => 'should-not-be-used',
+  });
+
+  it('rolls a monthly plan past several cycles to the next charge date, posting nothing', () => {
+    const result = run(track(), new Date(2026, 6, 20));
+    expect(result.transactions).toHaveLength(0);
+    expect(result.changed).toBe(true);
+    expect(result.subscriptions[0].nextBillingDate).toBe('2026-08-15');
+    expect(result.subscriptions[0].lastProcessedDate).toBe('2026-07-15');
+  });
+
+  it('rolls one cycle when only just past due', () => {
+    const result = run(track({ nextBillingDate: '2026-07-15' }), new Date(2026, 6, 16));
+    expect(result.subscriptions[0].nextBillingDate).toBe('2026-08-15');
+    expect(result.transactions).toHaveLength(0);
+  });
+
+  it('leaves due-today and future dates untouched', () => {
+    for (const date of ['2026-07-20', '2026-08-15']) {
+      const result = run(track({ nextBillingDate: date }), new Date(2026, 6, 20));
+      expect(result.changed).toBe(false);
+      expect(result.subscriptions[0].nextBillingDate).toBe(date);
+      expect(result.transactions).toHaveLength(0);
+    }
+  });
+
+  it('does not advance paused, cancelled or one-off plans', () => {
+    for (const patch of [{ status: 'paused' }, { status: 'cancelled' }, { autoRenewal: false }]) {
+      const result = run(track(patch), new Date(2026, 6, 20));
+      expect(result.changed).toBe(false);
+      expect(result.subscriptions[0].nextBillingDate).toBe('2026-05-15');
+      expect(result.transactions).toHaveLength(0);
+    }
+  });
+
+  it('preserves the month-end anchor: Jan 31 -> Feb 28 -> Mar 31', () => {
+    const result = run(track({ nextBillingDate: '2026-01-31' }), new Date(2026, 2, 30));
+    expect(result.subscriptions[0].nextBillingDate).toBe('2026-03-31');
+    expect(result.subscriptions[0].billingAnchorDay).toBe(31);
+    const later = run(result.subscriptions[0] as ReturnType<typeof track>, new Date(2026, 3, 1));
+    expect(later.subscriptions[0].nextBillingDate).toBe('2026-04-30');
+  });
+
+  it('rolls weekly, yearly and custom cycles', () => {
+    expect(run(track({ billingCycle: 'Weekly', nextBillingDate: '2026-07-01' }), new Date(2026, 6, 20))
+      .subscriptions[0].nextBillingDate).toBe('2026-07-22');
+    expect(run(track({ billingCycle: 'BiWeekly', nextBillingDate: '2026-07-01' }), new Date(2026, 6, 20))
+      .subscriptions[0].nextBillingDate).toBe('2026-07-29');
+    expect(run(track({ billingCycle: 'Yearly', nextBillingDate: '2024-02-29', billingAnchorDay: 29 }), new Date(2026, 2, 1))
+      .subscriptions[0].nextBillingDate).toBe('2027-02-28');
+    expect(run(track({ billingCycle: 'Custom', intervalCount: 10, intervalUnit: 'days', nextBillingDate: '2026-07-01' }), new Date(2026, 6, 20))
+      .subscriptions[0].nextBillingDate).toBe('2026-07-21');
+    expect(run(track({ billingCycle: 'Custom', intervalCount: 3, intervalUnit: 'months', nextBillingDate: '2026-01-31' }), new Date(2026, 6, 20))
+      .subscriptions[0].nextBillingDate).toBe('2026-07-31');
+  });
+
+  it('waits for a future trial end, then rolls from the trial end date', () => {
+    const plan = track({ nextBillingDate: '2026-01-31', trialEndDate: '2026-02-12' });
+    const during = run(plan, new Date(2026, 1, 1));
+    expect(during.changed).toBe(false);
+    expect(during.subscriptions[0].nextBillingDate).toBe('2026-01-31');
+    const after = run(plan, new Date(2026, 2, 1));
+    expect(after.subscriptions[0].nextBillingDate).toBe('2026-03-31');
+    expect(after.subscriptions[0].lastProcessedDate).toBe('2026-02-12');
+    expect(after.transactions).toHaveLength(0);
+  });
+
+  it('switching to auto after rolling never backfills skipped track periods', () => {
+    const rolled = run(track(), new Date(2026, 6, 20)).subscriptions[0];
+    const asAuto = { ...rolled, recordingMode: 'auto' as const };
+    const sameDay = processDueSubscriptions({
+      subscriptions: [asAuto], transactions: [], categories,
+      defaultCurrency: Currency.HKD, today: new Date(2026, 6, 20), makeTransactionId: () => 'tx',
+    });
+    expect(sameDay.transactions).toHaveLength(0);
+    const nextDue = processDueSubscriptions({
+      subscriptions: [asAuto], transactions: [], categories,
+      defaultCurrency: Currency.HKD, today: new Date(2026, 7, 15), makeTransactionId: () => 'tx',
+    });
+    expect(nextDue.transactions.map((item) => item.date)).toEqual(['2026-08-15']);
+  });
+
+  it('caps iterations for a very old date instead of looping forever', () => {
+    const result = run(track({ billingCycle: 'Weekly', nextBillingDate: '2000-01-03' }), new Date(2026, 6, 20));
+    expect(result.changed).toBe(true);
+    expect(result.subscriptions[0].nextBillingDate > '2000-01-03').toBe(true);
+    expect(result.transactions).toHaveLength(0);
+  });
+});
+
 it('keeps separate subscriptions with identical service, date and price and consumes a legacy match once',()=>{
  const plan={name:'Music',amount:10,billingCycle:'Monthly' as const,nextBillingDate:'2026-10-01'};
  let n=0;

@@ -8,6 +8,9 @@ const base: Subscription = { id:'s', name:'Service', amount:10, currency:Currenc
 const process = (s: Subscription, today = new Date(2026,3,30)) => processDueSubscriptions({subscriptions:[s], transactions:[], categories:[{id:'1', name:'訂閱',type:TransactionType.EXPENSE, icon:'x',color:'red'}],defaultCurrency:Currency.AUD, today,makeTransactionId:()=>Math.random().toString()});
 test('paused, cancelled and tracking plans never post entries',()=>{
  for (const s of [{...base,status:'paused' as const},{...base,status:'cancelled' as const},{...base,recordingMode:'track' as const}]) expect(process(s).transactions).toHaveLength(0);
+ // Paused/cancelled dates stay put; track-only rolls to the next charge date.
+ expect(process({...base,status:'paused' as const}).subscriptions[0].nextBillingDate).toBe('2026-01-31');
+ expect(process({...base,recordingMode:'track' as const}).subscriptions[0].nextBillingDate).toBe('2026-04-30');
 });
 test('quarterly billing preserves month-end anchor and forecast agrees with posting',()=>{
  const s: Subscription={...base,billingCycle:'Custom',intervalCount:3,intervalUnit:'months'};

@@ -295,39 +295,55 @@ test('PIN lock rejects an incorrect PIN and unlocks with the correct PIN', async
   await expect(page.getByRole('heading', { name: '設定', exact: true })).toBeVisible();
 });
 
-test('Medibank fortnightly catch-up posts once, survives reload and resumes on the next due date', async ({page})=>{
+test('track-only subscription rolls to the next charge date without posting, then auto posts only future charges', async ({page})=>{
  await page.clock.setFixedTime(new Date(2026,11,19,12));
  await page.goto('/#/subscriptions');
  const button=(name:string)=>page.getByRole('button',{name,exact:true});
  await button('新增訂閱').click();
  await button('自訂服務').click();
- await page.getByLabel('訂閱名稱').fill('Medibank Extra');
- await page.getByLabel('訂閱金額').fill('19.30');
+ await page.getByLabel('訂閱名稱').fill('Fortnightly Service');
+ await page.getByLabel('訂閱金額').fill('20');
  await page.getByLabel('訂閱幣別',{exact:true}).selectOption('AUD');
  await page.getByLabel('扣款週期',{exact:true}).selectOption('BiWeekly');
  await page.getByLabel('扣款日期').fill('2026-12-11');
  await button('儲存').click();
- await expect(page.getByText('只追蹤 · 待核對')).toBeVisible();
- await button('編輯').click();
- await button('補記並開啟自動記帳').click();
- await expect(page.getByText(/將補記 1 筆支出/)).toContainText('2026-12-25');
- await button('取消').click();
- await expect(page.getByText(/付款歷史 · 0 筆/)).toBeVisible();
- await button('補記並開啟自動記帳').click();
- await button('確認記帳').click();
+ // Past-due track-only date rolls forward; nothing is posted.
  await expect(page.getByText(/下次扣款.*2026-12-25/)).toBeVisible();
- await expect(page.getByRole('status').filter({hasText:'已儲存'})).toBeVisible();
- await page.reload();
+ await expect(page.getByText('距扣款還有 6 天')).toBeVisible();
+ await expect(page.getByText('只追蹤 · 待核對')).toHaveCount(0);
  await button('編輯').click();
- const history=await readIndexedDbJson<any[]>(page,'smartfinance_transactions');
- expect(history).toMatchObject([{amount:19.3,currency:'AUD',date:'2026-12-11'}]);
- await expect(page.getByText(/付款歷史 · 1 筆/)).toBeVisible();
- await expect(page.getByLabel('記帳方式')).toHaveValue('auto');
- await page.clock.setFixedTime(new Date(2026,11,25,12));
+ await expect(page.getByText(/付款歷史 · 0 筆/)).toBeVisible();
+ await expect(page.getByLabel('記帳方式')).toHaveValue('track');
+ await expect(page.getByLabel('扣款日期')).toHaveValue('2026-12-25');
  await page.goto('/#/subscriptions');
+ // Due today stays today.
+ await page.clock.setFixedTime(new Date(2026,11,25,12));
+ await page.reload();
+ await page.getByLabel('訂閱幣別篩選').selectOption('AUD');
+ await expect(page.getByText(/下次扣款.*2026-12-25/)).toBeVisible();
+ await expect(page.getByText('今日扣款')).toBeVisible();
+ // The day after, it rolls to the following charge date, still no posting.
+ await page.clock.setFixedTime(new Date(2026,11,26,12));
  await page.reload();
  await page.getByLabel('訂閱幣別篩選').selectOption('AUD');
  await expect(page.getByText(/下次扣款.*2027-01-08/)).toBeVisible();
  await button('編輯').click();
- await expect(page.getByText(/付款歷史 · 2 筆/)).toBeVisible();
+ await expect(page.getByText(/付款歷史 · 0 筆/)).toBeVisible();
+ // Switching to auto must not backfill the skipped track periods.
+ await page.getByLabel('記帳方式').selectOption('auto');
+ await button('更新').click();
+ await expect(page.getByText(/下次扣款.*2027-01-08/)).toBeVisible();
+ await page.reload();
+ await page.getByLabel('訂閱幣別篩選').selectOption('AUD');
+ await button('編輯').click();
+ await expect(page.getByText(/付款歷史 · 0 筆/)).toBeVisible();
+ await page.goto('/#/subscriptions');
+ await page.clock.setFixedTime(new Date(2027,0,8,12));
+ await page.reload();
+ await page.getByLabel('訂閱幣別篩選').selectOption('AUD');
+ await expect(page.getByText(/下次扣款.*2027-01-22/)).toBeVisible();
+ await button('編輯').click();
+ const history=await readIndexedDbJson<any[]>(page,'smartfinance_transactions');
+ expect(history).toMatchObject([{amount:20,currency:'AUD',date:'2027-01-08'}]);
+ await expect(page.getByText(/付款歷史 · 1 筆/)).toBeVisible();
 });

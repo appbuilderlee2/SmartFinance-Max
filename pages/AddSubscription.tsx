@@ -109,7 +109,7 @@ const AddSubscription: React.FC = () => {
       <div className="sf-sub-group">
         <label className="sf-sub-row"><span>記帳方式</span><select aria-label="記帳方式" value={form.recordingMode || 'auto'} onChange={e => update({ recordingMode: e.target.value as 'auto' | 'track' })}><option value="track">只追蹤</option><option value="auto">自動記帳</option></select><ChevronRight size={18} aria-hidden="true" /></label>
         {form.recordingMode === 'track' && <div className="px-4 pb-4 text-sm">
-          <p>只追蹤日期，不會自動記帳。已記過的支出可在付款歷史連結。</p>
+          <p>只追蹤日期，不會自動記帳；到期後自動顯示下一個收費日。已記過的支出可在付款歷史連結。</p>
           {subscriptionActive(form) && nextChargeDate({...form, trialEndDate: trial ? form.trialEndDate : undefined}) <= today &&
             <button type="button" className="text-primary min-h-11 font-semibold" onClick={()=>save(true)}>補記並開啟自動記帳</button>}
         </div>}

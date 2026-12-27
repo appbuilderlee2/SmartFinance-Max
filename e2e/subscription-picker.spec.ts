@@ -3,6 +3,7 @@ import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
 test('recurring templates filter, reset list scroll, and save a fortnightly rent item', async ({ page }, info) => {
+  await page.clock.setFixedTime(new Date(2026, 11, 19, 12));
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
@@ -40,7 +41,8 @@ test('recurring templates filter, reset list scroll, and save a fortnightly rent
   await page.getByRole('button', { name: '編輯', exact: true }).click();
   await expect(page.getByLabel('訂閱名稱')).toHaveValue('Rostrevor 租金');
   await expect(page.getByLabel('扣款週期')).toHaveValue('BiWeekly');
-  await expect(page.getByLabel('扣款日期')).toHaveValue('2026-11-10');
+  // Track-only past-due date rolls forward by whole fortnights, no posting.
+  await expect(page.getByLabel('扣款日期')).toHaveValue('2026-12-22');
   await expect(page.locator('.sf-sub-identity .sf-service-icon svg')).toBeVisible();
   expect(errors).toEqual([]);
 });
