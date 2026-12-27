@@ -92,6 +92,7 @@ interface DataContextType {
   deleteSavingsEvent: (ownerId:string,eventId:string) => Promise<void>;
   saveAnnualReserve: (plan: AnnualReserve) => Promise<void>;
   removeAnnualReserve: (id: string) => Promise<void>;
+  orderSavings: (ids:string[]) => Promise<void>;
   orderPasses: (ids:string[]) => Promise<void>;
   saveWalletItem: (item: WalletItem) => Promise<void>;
   removeWalletItem: (id: string) => Promise<void>;
@@ -323,6 +324,20 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (row) validateWalletPayment(row, walletItems, next, transactions.find(tx => tx.id === id));
     return persistCoreChange(() => setTransactions(next));
   };
+  const orderSavings = (ids:string[]) => persistCoreChange(()=>{
+    setSavingsAccounts(current=>{
+      const groups=new Map<string,SavingsAccount[]>();
+      for(const a of current){
+        const key=a.groupId||a.id;
+        if(!groups.has(key))groups.set(key,[]);
+        groups.get(key)!.push(a);
+      }
+      const moving=new Set(ids);
+      if(moving.size!==ids.length||ids.some(id=>!groups.has(id)))return current;
+      let i=0;
+      return [...groups.keys()].flatMap(key=>groups.get(moving.has(key)?ids[i++]:key)!);
+    });
+  });
   const orderPasses = (ids:string[]) => persistCoreChange(()=>{
     setWalletItems(current=>{
       const byId=new Map(current.map(item=>[item.id,item]));
@@ -792,7 +807,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     <DataContext.Provider value={{
       walletItems, orderPasses, saveWalletItem, removeWalletItem,
       annualReserves, saveAnnualReserve, removeAnnualReserve,
-      savingsAccounts, removeSavingsAccount, saveSavingsAccount, addSavingsEvent, updateSavingsEvent, deleteSavingsEvent,
+      savingsAccounts, orderSavings, removeSavingsAccount, saveSavingsAccount, addSavingsEvent, updateSavingsEvent, deleteSavingsEvent,
       walletSectionOrder, saveWalletSectionOrder,
       transactions,
       categories: sortedCategories,
