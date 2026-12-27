@@ -12,7 +12,7 @@ import BottomSheet from './BottomSheet';
 
 const labels={deposit:'存入',withdraw:'提取',interest:'利息',transfer:'轉帳'};
 export default function SavingsPanel({query='',compact=false,hidden=false}:{query?:string;compact?:boolean;hidden?:boolean}={}){
- const {savingsAccounts:accounts,transactions,currency,saveSavingsAccount,addSavingsEvent,updateSavingsEvent,deleteSavingsEvent}=useData();
+ const {savingsAccounts:accounts,transactions,currency,removeSavingsAccount,saveSavingsAccount,addSavingsEvent,updateSavingsEvent,deleteSavingsEvent}=useData();
  const navigate=useNavigate();
  const [selected,setSelected]=useState('');
  const [sheet,setSheet]=useState<'new'|'edit'|'event-edit'|SavingsEvent['kind']|null>(null);
@@ -32,7 +32,7 @@ export default function SavingsPanel({query='',compact=false,hidden=false}:{quer
   const target=action==='edit'?account:undefined;
   operation.current=target?.id ?? makeId('savings');
   setEditing(null);
-  setSheet(action);
+  setConfirmDelete(false);setSheet(action);
   setAmount(target?String(target.openingBalance):'');
   setUnit(target?.currency ?? currency);
   setName(target?.name ?? '');setMemo(target?.memo||'');setGroup('');
@@ -48,6 +48,13 @@ export default function SavingsPanel({query='',compact=false,hidden=false}:{quer
   setNote(tx?.note ?? event.note);
   setDestination(event.destinationId ?? '');setError('');setBusy(false);setConfirmDelete(false);
  };
+ const removeAccount=async()=>{
+  if(!account||sheet!=='edit'||account.id!==operation.current||lock.current)return;
+  lock.current=true;setBusy(true);setError('');
+  try{await removeSavingsAccount(account.id);setSheet(null);setSelected('');}
+  catch(e){setError(e instanceof Error?e.message:'未能刪除戶口');}
+  finally{lock.current=false;setBusy(false);}
+ };
  const removeEvent=async()=>{
   if(!editing || lock.current)return;
   // Two-step inline confirm: the native <dialog> sheet sits in the top
@@ -60,7 +67,7 @@ export default function SavingsPanel({query='',compact=false,hidden=false}:{quer
  };
  const interest=account?savingsInterest(account,transactions):[];
  async function submit(e:React.FormEvent){
-  e.preventDefault();if(lock.current)return;lock.current=true;setBusy(true);setError('');
+  e.preventDefault();if(lock.current||(sheet==='edit'&&confirmDelete))return;lock.current=true;setBusy(true);setError('');
   try{
    if(details && !name.trim())throw new Error('請輸入戶口名稱');
    const value=parseMoneyInput(amount,details?unit:(editing?accounts.find(a=>a.id===editing.ownerId)?.currency:account?.currency) ?? currency);
@@ -102,12 +109,21 @@ export default function SavingsPanel({query='',compact=false,hidden=false}:{quer
   </>}
   {sheet&&<BottomSheet key={sheet+(editing?.event.id??'')} title={sheet==='new'&&group?'新增幣別':sheet==='new'?'新增儲蓄戶口':sheet==='edit'?'編輯儲蓄戶口':sheet==='event-edit'&&editing?`編輯${labels[editing.event.kind]}紀錄`:labels[sheet as SavingsEvent['kind']]} onClose={()=>{if(!busy)setSheet(null);}}><form key={sheet+(editing?.event.id??'')} onSubmit={submit}><fieldset disabled={busy} className="sf-wallet-form">
    {error&&<p role="alert">{error}</p>}
+   {sheet==='edit' && account && confirmDelete ? <div className="space-y-3">
+    <h3 className="font-bold break-words">刪除 {account.name} · {account.currency}？</h3>
+    <p>結餘 {formatMoney(savingsBalance(account,accounts,transactions),account.currency)} 及此幣別的戶口紀錄會永久移除。其他幣別不受影響。</p>
+    <p>其他戶口的相關轉帳會轉為存入或提取，已入帳的利息收入會保留。此操作無法復原。</p>
+    <button type="button" className="sf-primary-button" style={{background:'#b91c1c',color:'white'}} onClick={removeAccount}>確認刪除戶口</button>
+    <button type="button" className="w-full py-3" onClick={()=>setConfirmDelete(false)}>取消</button>
+   </div>:<>
    {details&&<>{!group && <Regional kind="bank" onPick={(n,c)=>{setName(n);if(sheet==='new')setUnit(c)}}/>}<label>戶口名稱<input className="sf-field" value={name} maxLength={80} onChange={e=>setName(e.target.value)}/></label><label>戶口備註<input className="sf-field" value={memo} maxLength={120} onChange={e=>setMemo(e.target.value)} placeholder="例如：旅行基金、出糧戶口"/></label><label>戶口幣別<select className="sf-field" disabled={locked} value={unit} onChange={e=>setUnit(e.target.value as Currency)}>{(group?unused:Object.values(Currency)).map(c=><option key={c}>{c}</option>)}</select></label></>}
    <label>{details?'起始結餘':'金額'}<input className="sf-field" inputMode="decimal" autoComplete="off" disabled={details&&locked} value={amount} onChange={e=>setAmount(e.target.value)}/></label>
    {!details&&<><label>日期<input type="date" className="sf-field" value={date} max={today} onChange={e=>setDate(e.target.value)}/></label><label>備註<input className="sf-field" autoComplete="off" value={note} onChange={e=>setNote(e.target.value)}/></label></>}
    {(sheet==='transfer'||(sheet==='event-edit'&&editing?.event.kind==='transfer'))&&<label>轉入戶口<select className="sf-field" value={destination} onChange={e=>setDestination(e.target.value)}><option value="">選擇戶口</option>{accounts.filter(a=>a.id!==(editing?.ownerId??account?.id)&&a.currency===(editing?accounts.find(x=>x.id===editing.ownerId)?.currency:account?.currency)).map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></label>}
    <small>{locked?'戶口已有交易，幣別及起始結餘已鎖定。調整餘額請用存入或提取。':(sheet==='interest'||(sheet==='event-edit'&&editing?.event.kind==='interest'))?'實收利息同時記入收入帳目，編輯會同步更新。':'起始結餘、存入、提取及互轉不計收支。'}</small>
    {sheet==='event-edit'&&<button type="button" className="text-red-500 py-2" onClick={removeEvent}>{confirmDelete?'確認刪除？餘額會即時更新':'刪除紀錄'}</button>}<button className="sf-primary-button">{busy?'儲存中…':'儲存'}</button>
+   {sheet==='edit'&&<button type="button" className="text-red-500 py-3 w-full" onClick={()=>setConfirmDelete(true)}>刪除戶口</button>}
+   </>}
   </fieldset></form></BottomSheet>}
  </section>;
 }
