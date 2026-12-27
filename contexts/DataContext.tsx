@@ -92,6 +92,7 @@ interface DataContextType {
   deleteSavingsEvent: (ownerId:string,eventId:string) => Promise<void>;
   saveAnnualReserve: (plan: AnnualReserve) => Promise<void>;
   removeAnnualReserve: (id: string) => Promise<void>;
+  orderPasses: (ids:string[]) => Promise<void>;
   saveWalletItem: (item: WalletItem) => Promise<void>;
   removeWalletItem: (id: string) => Promise<void>;
   currency: Currency;
@@ -322,6 +323,15 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (row) validateWalletPayment(row, walletItems, next, transactions.find(tx => tx.id === id));
     return persistCoreChange(() => setTransactions(next));
   };
+  const orderPasses = (ids:string[]) => persistCoreChange(()=>{
+    setWalletItems(current=>{
+      const byId=new Map(current.map(item=>[item.id,item]));
+      const picked=new Set(ids);
+      if(picked.size!==ids.length || ids.some(id=>!byId.has(id)))return current;
+      let i=0;
+      return current.map(item=>picked.has(item.id)?byId.get(ids[i++])!:item);
+    });
+  });
   const saveWalletItem = (item: WalletItem) => {
     const previous = walletItems.find(entry => entry.id === item.id);
     if (previous && previous.kind !== item.kind) throw new Error('不可更改卡券類型');
@@ -780,7 +790,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   return (
     <DataContext.Provider value={{
-      walletItems, saveWalletItem, removeWalletItem,
+      walletItems, orderPasses, saveWalletItem, removeWalletItem,
       annualReserves, saveAnnualReserve, removeAnnualReserve,
       savingsAccounts, removeSavingsAccount, saveSavingsAccount, addSavingsEvent, updateSavingsEvent, deleteSavingsEvent,
       walletSectionOrder, saveWalletSectionOrder,
