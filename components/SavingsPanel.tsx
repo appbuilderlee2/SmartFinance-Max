@@ -1,3 +1,4 @@
+import {Regional} from './Regional';
 import {BankMark,bankColor} from './BankMark';
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -91,7 +92,7 @@ export default function SavingsPanel({query='',compact=false,hidden=false}:{quer
   </>}
   {sheet&&<BottomSheet key={sheet+(editing?.event.id??'')} title={sheet==='new'?'新增儲蓄戶口':sheet==='edit'?'編輯儲蓄戶口':sheet==='event-edit'&&editing?`編輯${labels[editing.event.kind]}紀錄`:labels[sheet as SavingsEvent['kind']]} onClose={()=>{if(!busy)setSheet(null);}}><form key={sheet+(editing?.event.id??'')} onSubmit={submit}><fieldset disabled={busy} className="sf-wallet-form">
    {error&&<p role="alert">{error}</p>}
-   {details&&<><label>戶口名稱<input className="sf-field" value={name} maxLength={80} onChange={e=>setName(e.target.value)}/></label><label>戶口幣別<select className="sf-field" disabled={locked} value={unit} onChange={e=>setUnit(e.target.value as Currency)}>{Object.values(Currency).map(c=><option key={c}>{c}</option>)}</select></label></>}
+   {details&&<><Regional kind="bank" onPick={(n,c)=>{setName(n);if(sheet==='new')setUnit(c)}}/><label>戶口名稱<input className="sf-field" value={name} maxLength={80} onChange={e=>setName(e.target.value)}/></label><label>戶口幣別<select className="sf-field" disabled={locked} value={unit} onChange={e=>setUnit(e.target.value as Currency)}>{Object.values(Currency).map(c=><option key={c}>{c}</option>)}</select></label></>}
    <label>{details?'起始結餘':'金額'}<input className="sf-field" inputMode="decimal" autoComplete="off" disabled={details&&locked} value={amount} onChange={e=>setAmount(e.target.value)}/></label>
    {!details&&<><label>日期<input type="date" className="sf-field" value={date} max={today} onChange={e=>setDate(e.target.value)}/></label><label>備註<input className="sf-field" autoComplete="off" value={note} onChange={e=>setNote(e.target.value)}/></label></>}
    {(sheet==='transfer'||(sheet==='event-edit'&&editing?.event.kind==='transfer'))&&<label>轉入戶口<select className="sf-field" value={destination} onChange={e=>setDestination(e.target.value)}><option value="">選擇戶口</option>{accounts.filter(a=>a.id!==(editing?.ownerId??account?.id)&&a.currency===(editing?accounts.find(x=>x.id===editing.ownerId)?.currency:account?.currency)).map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></label>}
