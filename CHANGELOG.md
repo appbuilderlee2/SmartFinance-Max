@@ -1,3 +1,7 @@
+## v2.25.3 — 真實訂閱圖示（2026-12-27）
+
+- Medibank／RAA 改用官方 App Store artwork 真實 icon 內置（base64 data URI，離線可用），失敗退回字母牌；租金橙底屋形不變。
+
 ## v2.25.2 — 訂閱圖示（2026-12-27）
 
 - Medibank（深藍「m+」）、RAA（黃底黑字）、租金（橙底屋形）改品牌色字母／圖形牌；Disney+、Amazon Prime、Google、Microsoft、Adobe 等同步品牌色，其餘按類別分色。冇圖示嘅已儲存訂閱按名稱自動配對（最長配對優先），未知名稱維持首字 fallback，圖示欄位格式不變、唔使遷移。

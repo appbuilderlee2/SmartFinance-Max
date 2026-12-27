@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { filterSubscriptionServices, findSubscriptionService, matchSubscriptionServiceByName, serviceGroups, subscriptionServices } from '../data/subscriptionServices';
+import { subscriptionIconImages } from '../data/subscriptionIcons';
 
 describe('subscription catalogue', () => {
   it('has unique stable identifiers and valid populated groups', () => {
@@ -39,6 +40,9 @@ describe('subscription catalogue', () => {
     expect(findSubscriptionService('medibank')).toMatchObject({ badge: 'm+', background: '#003da5' });
     expect(findSubscriptionService('raa')).toMatchObject({ badge: 'RAA', background: '#ffd200' });
     expect(findSubscriptionService('rent')).toMatchObject({ badge: 'home' });
+    expect(subscriptionIconImages.medibank).toMatch(/^data:image\/jpeg;base64,/);
+    expect(subscriptionIconImages.raa).toMatch(/^data:image\/jpeg;base64,/);
+    expect(subscriptionIconImages.rent).toBeUndefined();
   });
   it('does not invent billing terms, prices or bank authorisations', () => {
     for (const service of subscriptionServices) {
