@@ -1,3 +1,4 @@
+import { CategoryArt } from '../components/CategoryArt';
 
 import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -331,9 +332,9 @@ const CategoryManager: React.FC = () => {
                         onPointerDown={(e) => startLongPress(cat.id, e)}
                         onPointerUp={clearDragTimer}
                         onPointerLeave={clearDragTimer}
-                        className={`w-10 h-10 rounded-full flex items-center justify-center ${cat.color} text-white ${isReorderMode ? 'cursor-move' : ''}`}
+                        className={`sf-category-tile w-10 h-10 rounded-full flex items-center justify-center ${cat.color} text-white ${isReorderMode ? 'cursor-move' : ''}`}
                      >
-                        <Icon name={cat.icon} size={20} />
+                        <CategoryArt label={cat.name} icon={cat.icon} size={20} />
                      </div>
                      <span className="text-white font-medium">{cat.name}</span>
                   </div>

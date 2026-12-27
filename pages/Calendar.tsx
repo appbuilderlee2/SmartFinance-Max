@@ -1,3 +1,4 @@
+import { CategoryArt } from '../components/CategoryArt';
 
 import { parseDate, toLocalYMD } from '../utils/date';
 import React, { useState, useMemo } from 'react';
@@ -7,7 +8,6 @@ import { useLedger, useData } from '../contexts/DataContext';
 import { financialAgenda } from '../utils/financialAgenda';
 import { loadCycles } from '../utils/creditCardCycleStorage';
 import { Currency, TransactionType } from '../types';
-import { Icon } from '../components/Icon';
 import { formatMoney, formatMoneyNumber, fromMinorUnits, toMinorUnits } from '../utils/money';
 import { loadPreferences } from '../utils/preferences';
 
@@ -298,8 +298,8 @@ const Calendar: React.FC = () => {
                                                 </span>
                                             )}
                                             {category && (
-                                                <div className={`w-6 h-6 rounded-full ${category.color} flex items-center justify-center text-xs`}>
-                                                    <Icon name={category.icon} size={14} />
+                                                <div className={`sf-category-tile w-8 h-8 rounded-full ${category.color} flex items-center justify-center text-xs`}>
+                                                    <CategoryArt label={category.name} icon={category.icon} size={14} />
                                                 </div>
                                             )}
                                             <span className="text-white text-sm">{category?.name || '未分類'}</span>

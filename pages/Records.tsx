@@ -1,9 +1,9 @@
+import { CategoryArt } from '../components/CategoryArt';
 
 import React, { useMemo, useRef, useState, useEffect, useDeferredValue } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Search, Filter, Plus, Repeat2 } from 'lucide-react';
 import { useLedger } from '../contexts/DataContext';
-import { Icon } from '../components/Icon';
 import { Currency, TransactionType } from '../types';
 import { parseDate, toLocalYMD } from '../utils/date';
 import { formatMoney, toMinorUnits, fromMinorUnits } from '../utils/money';
@@ -232,8 +232,8 @@ const Records: React.FC = () => {
                       className="sf-record-row p-4 flex items-center justify-between active:bg-gray-700/50 transition-colors cursor-pointer"
                     >
                       <div className="sf-record-description flex items-center gap-3">
-                        <div className={`w-10 h-10 shrink-0 rounded-full flex items-center justify-center ${category?.color || 'bg-gray-500'} text-white`}>
-                          <Icon name={category?.icon || 'HelpCircle'} size={18} />
+                        <div className={`sf-category-tile w-10 h-10 shrink-0 rounded-full flex items-center justify-center ${category?.color || 'bg-gray-500'} text-white`}>
+                          <CategoryArt label={category?.name || ''} icon={category?.icon || 'HelpCircle'} size={18} />
                         </div>
                         <div className="min-w-0">
                           <p className="text-white font-medium">{category?.name || '未分類'}</p>

@@ -1,10 +1,10 @@
+import { CategoryArt } from '../components/CategoryArt';
 import { userTags } from '../utils/tags';
 
 import React, { useMemo, useState, useRef, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ChevronLeft, Camera, X } from 'lucide-react';
 import { useData } from '../contexts/DataContext';
-import { Icon } from '../components/Icon';
 import { getCurrencySymbol } from '../utils/currency';
 import { Currency, RecurrenceFrequency, TransactionType } from '../types';
 import { localYMDToStoredISOString, toLocalYMD, parseDate } from '../utils/date';
@@ -200,11 +200,11 @@ const TransactionDetail: React.FC = () => {
                            onClick={() => setSelectedCategory(cat.id)}
                            className="flex flex-col items-center gap-1"
                         >
-                           <div className={`w-12 h-12 rounded-full flex items-center justify-center transition-all ${cat.id === selectedCategory
+                           <div className={`sf-category-tile w-12 h-12 rounded-full flex items-center justify-center transition-all ${cat.id === selectedCategory
                                  ? `${cat.color} ring-2 ring-white scale-110`
                                  : 'bg-gray-700 text-gray-400'
                               }`}>
-                              <Icon name={cat.icon} size={20} />
+                              <CategoryArt label={cat.name} icon={cat.icon} size={20} />
                            </div>
                            <span className={`text-xs ${cat.id === selectedCategory ? 'text-white' : 'text-gray-500'}`}>{cat.name}</span>
                         </button>

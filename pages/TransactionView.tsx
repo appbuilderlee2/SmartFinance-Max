@@ -1,3 +1,4 @@
+import { CategoryArt } from '../components/CategoryArt';
 import { userTags } from '../utils/tags';
 import { parseDate } from '../utils/date';
 
@@ -74,8 +75,8 @@ const TransactionView: React.FC = () => {
               {isExpense ? '-' : '+'} {formatMoney(transaction.amount, txCurrency)}
             </span>
             <div className="flex items-center justify-center gap-2 mt-3 text-gray-400">
-              <div className={`w-6 h-6 rounded-full flex items-center justify-center ${category?.color} text-white`}>
-                <Icon name={category?.icon || 'HelpCircle'} size={14} />
+              <div className={`sf-category-tile w-8 h-8 rounded-full flex items-center justify-center ${category?.color} text-white`}>
+                <CategoryArt label={category?.name || ''} icon={category?.icon || 'HelpCircle'} size={14} />
               </div>
               <span className="text-base">{category?.name}</span>
             </div>

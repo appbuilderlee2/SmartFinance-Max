@@ -1,9 +1,9 @@
+import { CategoryArt } from '../components/CategoryArt';
 
 import React, { useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChevronLeft } from 'lucide-react';
 import { useData } from '../contexts/DataContext';
-import { Icon } from '../components/Icon';
 import { getCurrencySymbol } from '../utils/currency';
 import { addMoney, formatMoney, parseMoneyInput, sumMoney } from '../utils/money';
 import { flushStorage } from '../utils/storage';
@@ -100,7 +100,7 @@ const BudgetSettings: React.FC = () => {
             return (
               <div key={budget.categoryId} className="sf-panel p-4 rounded-xl">
                 <div className="flex items-center gap-3 mb-3">
-                  <Icon name={cat.icon} className={cat.color.replace('bg-', 'text-')} size={24} />
+                  <div className="sf-category-tile w-8 h-8 flex items-center justify-center"><CategoryArt label={cat.name} icon={cat.icon} className={cat.color.replace('bg-', 'text-')} size={24} /></div>
                   <span className="font-medium flex-1">{cat.name}</span>
                   <span className="text-sm text-gray-300">{formatMoney(budget.spent, currency)} / {formatMoney(budget.limit, currency)}</span>
                 </div>

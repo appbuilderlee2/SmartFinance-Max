@@ -1,3 +1,4 @@
+import { readText } from '../utils/storage';
 import { Icon, isEmojiImageIcon } from './Icon';
 
 // Each miniature has a silhouette, a light detail and an optional ink cutout.
@@ -26,11 +27,13 @@ const designs: [string, string, string, string, string?][] = [
   ['uber eat|uber eats|ubereats|外賣配送','#73e08c','M2 12H30V27H2ZM2 10L7 4H25L30 10Z','M14 4H18L19 10H13ZM21 21L24 17L27 21H25V25H23V21Z','M5 15H16V18H5ZM5 20H13V22H5Z'],
 ];
 
-export function CategoryArt({label, icon, original}: {label:string; icon:string; original:boolean}) {
+export function CategoryArt({
+  label, icon, original = readText('smartfinance_category_style') === 'original', size = 20, className,
+}: {label:string; icon:string; original?:boolean; size?:number; className?:string}) {
   const key = /\btriathlon\b/i.test(label) ? 'triathlon' : label.trim().toLowerCase().replace(/\s+/g,' ');
   const match = !original && !isEmojiImageIcon(icon) && designs.find(([names]) =>
     names.split('|').includes(key));
-  if (!match) return <Icon name={icon} size={20}/>;
+  if (!match) return <Icon name={icon} size={size} className={className}/>;
   const [, tint, main, light, shade] = match;
   return <svg className="sf-category-art" aria-hidden="true" viewBox="0 0 48 48">
     <rect width="48" height="48" rx="15" fill="#10192e"/>

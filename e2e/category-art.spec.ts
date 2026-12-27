@@ -24,3 +24,34 @@ test('category miniatures match bilingual labels and can revert to stored icons'
   await page.reload();
   await expect(page.getByRole('button',{name:'用新圖示'})).toBeVisible();
 });
+
+test('existing calendar entries share artwork with details and respect the original icon setting',async({page})=>{
+  await page.addInitScript(()=>{
+    localStorage.setItem('smartfinance_categories',JSON.stringify([
+      {id:'coach',name:'私教',icon:'emoji:🏊',color:'bg-blue-500',type:'INCOME'},
+      {id:'fuel',name:'入油',icon:'emoji:⛽',color:'bg-yellow-500',type:'EXPENSE'}
+    ]));
+    localStorage.setItem('smartfinance_transactions',JSON.stringify(['coach','fuel'].map((id,i)=>({
+      id,categoryId:id,type:i?'EXPENSE':'INCOME',amount:10+i,date:new Date().toISOString(),currency:'HKD',note:''
+    }))));
+  });
+  await page.goto('/#/calendar');
+  const art=page.locator('.sf-category-art');
+  await expect(art).toHaveCount(2);
+  const coach=page.getByText('私教',{exact:true});
+  const swimmer=await coach.locator('..').locator('svg.sf-category-art').innerHTML();
+  await coach.click();
+  await expect(page).toHaveURL(/view\/coach/);
+  await expect(art).toHaveCount(1);
+  expect(await art.innerHTML()).toBe(swimmer);
+  await page.goto('/#/edit/coach');
+  await expect(art.first()).toBeVisible();
+  await page.goto('/#/records');
+  await expect(art).toHaveCount(2);
+  await page.goto('/#/add');
+  await page.getByRole('button',{name:'用原圖示'}).click();
+  await page.goto('/#/calendar');
+  await expect(coach).toBeVisible();
+  await expect(art).toHaveCount(0);
+  await expect(page.getByText('🏊',{exact:true})).toBeVisible();
+});
