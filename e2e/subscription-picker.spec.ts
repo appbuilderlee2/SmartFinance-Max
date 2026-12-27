@@ -41,7 +41,7 @@ test('recurring templates filter, reset list scroll, and save a fortnightly rent
   await expect(page.getByLabel('訂閱名稱')).toHaveValue('Rostrevor 租金');
   await expect(page.getByLabel('扣款週期')).toHaveValue('BiWeekly');
   await expect(page.getByLabel('扣款日期')).toHaveValue('2026-11-10');
-  await expect(page.locator('.sf-sub-identity .sf-service-icon')).toHaveText('🏠');
+  await expect(page.locator('.sf-sub-identity .sf-service-icon svg')).toBeVisible();
   expect(errors).toEqual([]);
 });
 

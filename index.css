@@ -755,7 +755,8 @@ textarea {
 .sf-service-row > span:nth-child(2) { flex:1; min-width:0; overflow-wrap:anywhere; }
 .sf-service-row > svg, .sf-sub-row > svg, .sf-sub-disclosure > svg { flex-shrink:0; color:rgb(var(--sf-text-secondary)); }
 .sf-service-row:active { background:rgb(var(--sf-text-primary)/.06); }
-.sf-service-icon { display:flex; align-items:center; justify-content:center; flex-shrink:0; width:48px; height:48px; border-radius:12px; background:rgb(var(--sf-text-primary)/.07); font-size:27px; line-height:1; }
+.sf-service-icon { display:flex; align-items:center; justify-content:center; flex-shrink:0; width:48px; height:48px; border-radius:12px; background:rgb(var(--sf-text-primary)/.07); font-size:27px; line-height:1; box-shadow:inset 0 1px 0 #ffffff2e, inset 0 0 0 1px #00000014, 0 1px 3px #00000026; }
+.sf-service-badge { font-weight:800; letter-spacing:-.02em; line-height:1; }
 .sf-service-icon svg { width:30px; height:30px; }
 .sf-service-custom { margin-top:24px; }
 .sf-service-empty { padding:28px 16px; text-align:center; color:rgb(var(--sf-text-secondary)); font-size:15px; }

@@ -26,19 +26,6 @@ const Subscriptions: React.FC = () => {
    const [selectedCurrency, setSelectedCurrency] = useState<Currency>(location.state?.selectedCurrency ?? currency);
    const fromPath = (location.state as any)?.from || '/wallet';
 
-   const getSubIcon = (name: string) => {
-      const lower = name.toLowerCase();
-      if (lower.includes('netflix')) return '🎬';
-      if (lower.includes('spotify')) return '🎵';
-      if (lower.includes('youtube')) return '▶️';
-      if (lower.includes('disney')) return '🧞';
-      if (lower.includes('icloud') || lower.includes('apple')) return '🍎';
-      if (lower.includes('hbo') || lower.includes('max')) return '📺';
-      if (lower.includes('prime')) return '📦';
-      if (lower.includes('chatgpt') || lower.includes('openai')) return '🤖';
-      if (lower.includes('dropbox')) return '🗄️';
-      return null;
-   };
 
    const availableCurrencies = useMemo(() => {
       const values = new Set<Currency>([currency]);
@@ -137,11 +124,10 @@ const Subscriptions: React.FC = () => {
                      const catName = categoryById.get(sub.categoryId || '')?.name || '未分類';
                      const chargeDate = nextChargeDate(sub);
                      const daysLeft = calendarDaysUntil(chargeDate);
-                     const iconEmoji = sub.icon?.startsWith('emoji:') ? sub.icon.replace('emoji:', '') : (sub.icon || getSubIcon(sub.name));
                      return (
                      <div key={sub.id} className="sf-panel p-4 flex gap-2 items-center justify-between">
                         <div className="flex min-w-0 items-center gap-2">
-                           <SubscriptionServiceIcon icon={sub.icon || iconEmoji || undefined} name={sub.name} />
+                           <SubscriptionServiceIcon icon={sub.icon || undefined} name={sub.name} />
                            <div>
                               <h3 className="font-semibold">{sub.name}</h3>
                               <p className="text-xs text-gray-500">{sub.status === 'paused' ? '已暫停' : sub.status === 'cancelled' ? (sub.serviceEndDate ? (sub.serviceEndDate < today ? '服務已到期' : `有效至 ${sub.serviceEndDate}`) : '已取消續訂') : `下次扣款: ${chargeDate || '已結束'}`}</p>
