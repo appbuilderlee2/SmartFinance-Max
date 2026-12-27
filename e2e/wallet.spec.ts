@@ -80,7 +80,7 @@ test('count cards, free vouchers, six destinations and overview tabs work in bot
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  }
  const nav=page.getByRole('navigation',{name:'主要導航'});
- await expect(nav.getByRole('button')).toHaveText(['記帳','儲蓄','月曆','信用卡','錢包','設定']);
+ await expect(nav.getByRole('button')).toHaveText(['記帳','月曆','儲蓄','信用卡','錢包','設定']);
  await nav.getByRole('button',{name:'設定',exact:true}).click();
  await page.getByRole('button',{name:'總覽',exact:true}).click();
  const tabs=page.getByRole('navigation',{name:'總覽分頁'});

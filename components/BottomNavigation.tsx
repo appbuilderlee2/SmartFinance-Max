@@ -6,8 +6,8 @@ import { navRoutePreloads } from '../routeModules';
 
 const items = [
   { icon: CircleDollarSign, label: '記帳', path: '/add' },
-  { icon: PiggyBank, label: '儲蓄', path: '/savings' },
   { icon: CalendarDays, label: '月曆', path: '/calendar' },
+  { icon: PiggyBank, label: '儲蓄', path: '/savings' },
   { icon: CreditCard, label: '信用卡', path: '/cards' },
   { icon: Wallet, label: '錢包', path: '/passes' },
   { icon: Settings, label: '設定', path: '/settings' },

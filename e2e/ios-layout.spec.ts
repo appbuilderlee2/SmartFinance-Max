@@ -14,7 +14,7 @@ test('six destinations fit and calendar returns to today in both Fluid themes', 
     await expect(summary).not.toHaveAttribute('data-month-key', current!);
     await page.getByRole('button', { name: '今天', exact: true }).click();
     await expect(summary).toHaveAttribute('data-month-key', current!);
-    await expect(nav.getByRole('button')).toHaveText(['記帳', '儲蓄', '月曆', '信用卡', '錢包', '設定']);
+    await expect(nav.getByRole('button')).toHaveText(['記帳', '月曆', '儲蓄', '信用卡', '錢包', '設定']);
     const boxes = await nav.getByRole('button').evaluateAll(buttons => buttons.map(button => {
       const r = button.getBoundingClientRect(); return { left:r.left, right:r.right, width:r.width, height:r.height };
     }));
@@ -26,5 +26,23 @@ test('six destinations fit and calendar returns to today in both Fluid themes', 
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await nav.getByRole('button', { name: '設定', exact: true }).click();
     await page.getByLabel('搜尋設定').fill('主題');
+  }
+});
+
+test('overview icon and chevron align with settings rows', async ({page})=>{
+  await page.goto('/#/settings');
+  const overview=page.getByRole('button',{name:'總覽',exact:true});
+  const finance=page.getByRole('navigation',{name:'設定分類'}).locator('.sf-settings-row').first();
+  for(const width of [320,390,430]){
+    await page.setViewportSize({width,height:932});
+    await expect(overview).toBeVisible();
+    const panel=(await overview.locator('..').boundingBox())!;
+    for(const selector of ['.sf-settings-icon','.sf-settings-chevron']){
+      const icon=(await overview.locator(selector).boundingBox())!;
+      const ref=(await finance.locator(selector).boundingBox())!;
+      expect(icon.x).toBeCloseTo(ref.x,0);
+      expect(icon.x-panel.x).toBeGreaterThanOrEqual(15);
+      expect(panel.x+panel.width-icon.x-icon.width).toBeGreaterThanOrEqual(15);
+    }
   }
 });
