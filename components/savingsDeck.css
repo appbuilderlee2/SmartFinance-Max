@@ -1,0 +1,28 @@
+.bank-deck{isolation:isolate;position:relative;padding:4px 0 14px}
+.bank-pass{position:relative;border-radius:20px;box-shadow:0 -2px 8px #00133130,inset 0 1px 1px #ffffff70;padding:20px 14px 14px}
+.bank-deck:not(.flat) .bank-pass:not(:last-child){padding-bottom:40px;margin-bottom:-26px}
+.bank-deck:not(.flat) .bank-pass:last-child{min-height:165px;box-shadow:0 6px 14px #00133126}
+.bank-deck.flat .bank-pass{margin-bottom:9px;border-radius:15px}
+.bank-grab{position:absolute;top:0;left:30%;width:40%;display:grid;place-items:center;height:25px;cursor:grab;touch-action:none;user-select:none;-webkit-touch-callout:none;opacity:.85}
+.bank-destination{outline:3px solid #59cffe;outline-offset:-4px}
+.bank-main{display:flex;align-items:center;gap:10px;width:100%;min-height:49px;text-align:left}
+.bank-main>span{flex:1;min-width:0}
+.bank-main b,.bank-main small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bank-main small{font-size:12px;margin-top:3px}
+.bank-main strong{font-size:clamp(15px,4vw,19px);max-width:45%;overflow-wrap:anywhere;text-align:right;font-variant-numeric:tabular-nums}
+.bank-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
+.bank-chips button{padding:7px 12px;min-width:44px;background:#ffffff35;border:1px solid #ffffff45;border-radius:16px;font-size:13px;font-weight:600}
+.bank-chips button:disabled{opacity:.4}
+.ac-account.bank-expanded{border-radius:20px;overflow-wrap:anywhere;animation:bankOpen .22s ease-out}
+.ac-account.bank-expanded p{color:inherit}
+.bank-expanded img{float:right;margin-left:8px}
+.bank-expanded h3{margin:0;font-weight:600}
+.bank-expanded p{font-size:13px}
+.bank-money{display:flex;align-items:center;gap:10px;min-height:48px;width:100%;padding:10px 14px;border-bottom:1px solid rgb(var(--sf-text-primary)/.09)}
+.bank-money[aria-pressed=true]{background:rgb(var(--sf-primary)/.1);color:rgb(var(--sf-primary))}
+.bank-money b{margin-left:auto;overflow-wrap:anywhere}
+.bank-actions{display:grid;grid-template-columns:repeat(4,1fr);margin:18px 0;gap:6px}
+.bank-actions button{display:grid;justify-items:center;gap:6px;font-size:14px}
+.bank-actions svg{padding:11px;width:46px;height:46px;border-radius:50%;background:rgb(var(--sf-primary)/.12);color:rgb(var(--sf-primary))}
+@keyframes bankOpen{from{transform:translateY(10px) scale(.96);opacity:.5}}
+@media(prefers-reduced-motion:reduce){.bank-expanded{animation:none!important}}
