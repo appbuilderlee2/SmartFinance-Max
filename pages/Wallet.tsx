@@ -71,7 +71,7 @@ export default function Wallet() {
       <div className="ac-stack">{visible.map(item=>{
         const tone=/coles/i.test(item.name)?'red':/woolworth|woolies/i.test(item.name)?'green':/泳|swim/i.test(item.name)?'pool':item.kind;
         return <button key={item.id} style={tone==='pool'?{backgroundImage:'linear-gradient(#07859a 0%,#07859a 25%,transparent 54%),url('+poolArt+')',backgroundSize:'100% 100%,100% 74%',backgroundPosition:'bottom',backgroundRepeat:'no-repeat'}:undefined} className={'ac-pass '+tone} onClick={()=>{setParams({id:item.id});setError('')}}>
-          <span>{tone==='pool'?<Waves/>:tone==='green'?<img src={wool} alt="" style={{width:30,borderRadius:12}}/>:tone==='red'?null:walletIcons[item.kind]}<strong>{item.name}</strong><b>{hidden?'••••':remaining(item)}</b></span>
+          <span>{tone==='pool'?<Waves/>:tone==='green'?<img src={wool} alt="" style={{width:30,borderRadius:12}}/>:tone==='red'?null:walletIcons[item.kind]}<strong>{item.name}</strong><b>{hidden?'••••':item.kind==='count'?walletBalance(item,transactions)+' / '+(item.openingBalance+item.events.reduce((n,e)=>n+(e.kind==='add'?e.amount:0),0)):remaining(item)}</b></span>
           <small>{statusLabel(item)}</small>
         </button>
       })}</div>
