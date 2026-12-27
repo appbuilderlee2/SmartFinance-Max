@@ -1,5 +1,7 @@
 import {Regional} from './Regional';
-import {BankMark,bankColor} from './BankMark';
+import {SavingsDeck,artwork,actions} from './SavingsDeck';
+import './savingsDeck.css';
+import {BankMark} from './BankMark';
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useData } from '../contexts/DataContext';
@@ -88,21 +90,24 @@ export default function SavingsPanel({query='',compact=false,hidden=false}:{quer
   }catch(e){setError(e instanceof Error?e.message:'未能儲存');}finally{lock.current=false;setBusy(false);}
  }
  return <section aria-label="儲蓄戶口" data-testid="wallet-section-savings">
-  <div className="sf-wallet-section-title"><h2>儲蓄</h2><button onClick={()=>open('new')}>＋ 新增戶口</button></div>
+  {account&&<div className="sf-wallet-section-title"><h2>儲蓄</h2><button onClick={()=>open('new')}>＋ 新增戶口</button></div>}
   {!account ? <>
    {!compact && [...new Set(accounts.map(a=>a.currency))].map(code=><div className="sf-sub-group p-4 mb-3" key={code}><small>{code} 儲蓄總額</small><h3 className="text-2xl font-bold">{formatMoney(sumMoney(accounts.filter(a=>a.currency===code).map(a=>savingsBalance(a,accounts,transactions)),code),code)}</h3></div>)}
-   <div className="sf-sub-group ac-bank-list">{accounts.filter(a=>(a.name+' '+a.currency+' '+(a.memo||'')).toLowerCase().includes(query.trim().toLowerCase())).map(a=><button key={a.id} className="sf-wallet-row" onClick={()=>setSelected(a.id)}>
-    <BankMark name={a.name}/><span><strong>{a.name}</strong><small>{a.currency}{!hidden && a.memo && ' · '+a.memo}</small></span><b>{hidden ? "••••" : formatMoney(savingsBalance(a,accounts,transactions),a.currency)}</b></button>)}{!accounts.length && <button className="sf-wallet-empty" onClick={()=>open('new')}>新增第一個儲蓄戶口</button>}</div>
+   <SavingsDeck query={query} hidden={hidden} select={id=>{setSelected(id);requestAnimationFrame(()=>document.querySelector('.bank-expanded')?.scrollIntoView({block:'center'}))}} add={()=>open('new')}/>
   </>:<>
    <div className="flex items-center justify-between"><button className="text-primary py-3" onClick={()=>setSelected('')}>返回儲蓄戶口</button>
     <button className="text-primary py-3" onClick={()=>open('edit')}>編輯戶口</button>
    </div>
-   <div className="flex gap-2 flex-wrap mb-3">
-    {siblings.map(a=><button key={a.id} type="button" aria-pressed={a.id===selected} className="px-3 py-2 rounded-xl font-semibold" style={{background:a.id===selected?'rgb(var(--sf-primary))':'rgb(var(--sf-text-primary)/.08)',color:a.id===selected?'white':'inherit'}} onClick={()=>setSelected(a.id)}>{a.currency}</button>)}
-    {!!unused.length && <button className="text-primary px-2 py-2" onClick={()=>{open('new');setGroup(account.groupId||account.id);setName(account.name);setMemo(account.memo||'');setUnit(unused[0]);setAmount('0')}}>＋ 新增幣別</button>}
-   </div>
-   <div className="sf-sub-group p-5 ac-account" style={{background:'linear-gradient(125deg,#081532,'+bankColor(account.name)+')',color:'white'}}><BankMark name={account.name}/><h3 className="break-words mt-3">{account.name} · {account.currency}</h3>{account.memo&&<p style={{overflowWrap:"anywhere"}}>{account.memo}</p>}<strong className="text-3xl block my-3 break-words">{formatMoney(savingsBalance(account,accounts,transactions),account.currency)}</strong><p>本月利息 {formatMoney(sumMoney(interest.filter(t=>toLocalYMD(parseDate(t.date)!).startsWith(today.slice(0,7))).map(t=>t.amount),account.currency),account.currency)}</p><p>今年利息 {formatMoney(sumMoney(interest.filter(t=>toLocalYMD(parseDate(t.date)!).startsWith(today.slice(0,4))).map(t=>t.amount),account.currency),account.currency)}</p></div>
-   <div className="grid grid-cols-2 gap-3 my-4">{(Object.keys(labels) as SavingsEvent['kind'][]).map(kind=><button key={kind} className="sf-control rounded-xl p-3" onClick={()=>open(kind)}>{labels[kind]}</button>)}</div>
+   <div className="sf-sub-group p-5 ac-account bank-expanded" style={artwork(account.name)}><BankMark name={account.name}/><h3 className="break-words mt-3">{account.name} · {account.currency}</h3>{!hidden&&account.memo&&<p style={{overflowWrap:"anywhere"}}>{account.memo}</p>}<strong className="text-3xl block my-3 break-words">{hidden?"••••":formatMoney(savingsBalance(account,accounts,transactions),account.currency)}</strong><p>本月利息 {hidden?"••••":formatMoney(sumMoney(interest.filter(t=>toLocalYMD(parseDate(t.date)!).startsWith(today.slice(0,7))).map(t=>t.amount),account.currency),account.currency)}</p><p>今年利息 {hidden?"••••":formatMoney(sumMoney(interest.filter(t=>toLocalYMD(parseDate(t.date)!).startsWith(today.slice(0,4))).map(t=>t.amount),account.currency),account.currency)}</p></div>
+   {siblings.length>1&&<div className="sf-sub-group mt-3">{siblings.map(a=>
+    <button key={a.id} type="button" aria-label={a.currency} aria-pressed={a.id===selected} className="bank-money" onClick={()=>setSelected(a.id)}>
+     <span aria-hidden="true">{{AUD:'🇦🇺',HKD:'🇭🇰',USD:'🇺🇸',JPY:'🇯🇵',GBP:'🇬🇧',EUR:'🇪🇺',CNY:'🇨🇳',TWD:'🇹🇼'}[a.currency]}</span>{a.currency}
+     <b>{hidden?'••••':formatMoney(savingsBalance(a,accounts,transactions),a.currency)}</b>
+    </button>)}</div>}
+       {!!unused.length && <button className="text-primary px-2 py-2" onClick={()=>{open('new');setGroup(account.groupId||account.id);setName(account.name);setMemo(account.memo||'');setUnit(unused[0]);setAmount('0')}}>＋ 新增幣別</button>}
+   <div className="bank-actions">{(['deposit','withdraw','transfer','interest'] as const).map(kind=>{
+     const Icon=actions[kind];return <button key={kind} onClick={()=>open(kind)}><Icon/>{labels[kind]}</button>
+   })}</div>
    <h3>紀錄</h3><div className="sf-sub-group">
    {[...account.events.map(e=>({...e,incoming:false,ownerId:account.id})),...accounts.flatMap(a=>a.events.filter(e=>e.kind==='transfer'&&e.destinationId===account.id).map(e=>({...e,incoming:true,ownerId:a.id})))].sort((a,b)=>b.date.localeCompare(a.date)).map(e=>{const tx=e.kind==='interest'?transactions.find(t=>t.id===e.transactionId):undefined;return <div className="sf-wallet-history" key={e.id}><div><strong>{labels[e.kind]}{e.incoming?'轉入':''}{e.kind==='interest'&&!tx?'（帳目已刪除）':''}</strong><small>{tx?toLocalYMD(parseDate(tx.date)!):e.date} · {tx?.note||e.note}</small></div><span>{formatMoney(e.kind==='interest'?(tx?.amount||0):e.amount,account.currency)}</span><button className="text-primary" onClick={()=>openEvent(e.ownerId,e)}>編輯</button>{tx&&<button className="text-primary" onClick={()=>navigate(`/view/${tx.id}`)}>查看</button>}</div>;})}
    <div className="sf-wallet-history"><span>起始結餘</span><b>{formatMoney(account.openingBalance,account.currency)}</b></div></div>
