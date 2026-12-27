@@ -6,7 +6,8 @@ import { walletBalance, walletStatus } from '../utils/wallet';
 import { formatMoney } from '../utils/money';
 import { Plus, Camera, X, ChevronDown, ChevronUp } from 'lucide-react';
 import { useData } from '../contexts/DataContext';
-import { Icon } from '../components/Icon';
+import { CategoryArt } from '../components/CategoryArt';
+import { readText, writeText } from '../utils/storage';
 import NumPad from '../components/NumPad';
 import { getCurrencySymbol } from '../utils/currency';
 import { Currency, RecurrenceFrequency, TransactionType } from '../types';
@@ -66,6 +67,7 @@ const EntryForm: React.FC<{ initialDraft: EntryDraft | null }> = ({ initialDraft
 
   const [categoryQuery, setCategoryQuery] = useState('');
   const [formError, setFormError] = useState('');
+  const [originalIcons, setOriginalIcons] = useState(() => readText('smartfinance_category_style') === 'original');
   const categoryOptions = useMemo(() => {
     const latest = new Map<string, number>();
     for (const tx of transactions) {
@@ -255,7 +257,12 @@ const EntryForm: React.FC<{ initialDraft: EntryDraft | null }> = ({ initialDraft
 
         {/* Categories Grid */}
         <div>
-          <h3 className="text-gray-400 text-sm mb-2 ml-1">{transactionType === TransactionType.EXPENSE ? '支出分類' : '收入分類'} · 最近使用優先</h3>
+          <div className="sf-category-heading"><h3>{transactionType === TransactionType.EXPENSE ? '支出分類' : '收入分類'} · 最近使用優先</h3>
+            <button type="button" onClick={() => {
+              setOriginalIcons(!originalIcons);
+              void writeText('smartfinance_category_style', originalIcons ? 'art' : 'original');
+            }}>{originalIcons ? '用新圖示' : '用原圖示'}</button>
+          </div>
           <div className="sf-category-grid">
             {categoryOptions.map(cat => (
               <button
@@ -266,7 +273,7 @@ const EntryForm: React.FC<{ initialDraft: EntryDraft | null }> = ({ initialDraft
               >
                 <div className={`w-12 h-12 rounded-full flex items-center justify-center transition-all duration-300 ${cat.color + ' sf-colour-icon text-white group-active:scale-95'
                   }`}>
-                  <Icon name={cat.icon} size={20} />
+                  <CategoryArt label={cat.name} icon={cat.icon} original={originalIcons} />
                 </div>
                 <span className={`sf-category-name transition-colors ${selectedCategory === cat.id ? 'text-white' : 'text-gray-500'}`}>{cat.name}</span>
               </button>

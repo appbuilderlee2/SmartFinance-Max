@@ -209,3 +209,12 @@ html body .sf-entry-page button.sf-entry-amount[data-flow=expense]{background:li
 html body .sf-entry-page .sf-entry-amount .sf-entry-number span{color:white!important}
 html body .sf-number-grid button.sf-operation{color:var(--v3-blue);background:rgb(var(--sf-primary)/.12);font-weight:650}
 .sf-key-display span{min-width:0;max-height:3.6em;overflow:auto;line-height:1.2}
+
+.sf-category-heading{display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:13px;color:var(--v3-sub);padding-left:3px}
+.sf-category-heading button{min-height:40px;color:var(--v3-blue);padding:0 4px;font-weight:600;flex:none}
+body .sf-category-grid .sf-colour-icon:has(.sf-category-art){background:transparent;box-shadow:none;border-radius:31%}
+.sf-category-art{width:100%;height:100%;filter:drop-shadow(0 2px 2px #0001)}
+.sf-category-art g{filter:drop-shadow(0 1px 1px #07163140)}
+body .sf-category-grid button{justify-content:flex-start}
+body .sf-category-grid button:last-child .sf-control{height:44px;width:44px;border-radius:14px}
+body .sf-category-grid .sf-category-name{line-height:1.3;text-wrap:balance}
