@@ -1,3 +1,4 @@
+import {Regional} from '../components/Regional';
 
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -398,6 +399,7 @@ const CreditCardManager: React.FC<{ embedded?: boolean; editId?: string; adding?
                             </div>
 
                             <div>
+                                <Regional kind="bank" onPick={(name,unit)=>setFormData({...formData,name,currency:editingId?formData.currency:unit})}/>
                                 <label className="text-gray-400 text-sm mb-1 block">卡片名稱</label>
                                 <input
                                     type="text"
