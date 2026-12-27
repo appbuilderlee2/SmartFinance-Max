@@ -1,3 +1,4 @@
+import {BankMark,bankColor} from '../components/BankMark';
 import { lazy, Suspense, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Plus, ChevronLeft, ChevronRight, CreditCard as CardIcon, CalendarDays, FileText, Pencil, Bell, CheckCircle2 } from 'lucide-react';
@@ -95,8 +96,19 @@ export default function CreditCardCenter() {
     setMonth(getCurrentYearMonth(d).yearMonth);
   };
   const bills = liveCycles.filter(c => (c.dueDate?.slice(0,7) || c.yearMonth) === month && cycleCurrency(c) === unit && (status === 'all' || (status === 'paid' ? c.status === 'closed' : c.status !== 'closed'))).sort((a,b) => (a.dueDate || '9999').localeCompare(b.dueDate || '9999'));
-  const cardArt = (name: string, digits?: string, large = false) => <div className={large ? 'sf-credit-art sf-credit-art-large' : 'sf-credit-art'}>{large ? <><strong>{name}</strong><span>•••• {digits?.slice(-4) || '未設定'}</span></> : <CardIcon size={28} />}</div>;
-  return <main className="sf-credit-center">
+  const cardArt = (name: string, digits?: string, large = false) => <div style={{background:'radial-gradient(ellipse at 100% 0%,#ffffff33,transparent 62%),linear-gradient(130deg,'+bankColor(name)+',#081635)'}} className={large ? 'sf-credit-art sf-credit-art-large' : 'sf-credit-art'}>{large ? <><BankMark name={name}/><strong>{name}</strong><span>•••• {digits?.slice(-4) || '未設定'}</span></> : <BankMark name={name}/>}</div>;
+  return <main className="sf-credit-center"><style>{`
+.sf-credit-center .sf-credit-summary{border-radius:22px;color:white;background:radial-gradient(ellipse at top right,#156be9,transparent 65%),linear-gradient(125deg,#071738,#073e9e);padding:20px;box-shadow:0 8px 22px #00205220}
+.sf-credit-center .sf-credit-summary p{color:#d8eaff}
+.sf-credit-center .sf-credit-alert-summary span{background:#ffffff1f;color:white;font-weight:600;padding:10px 3px}
+.sf-credit-center .sf-credit-alert-summary span.text-red-400{background:#aa193e}
+.sf-credit-center .sf-credit-due{color:#ffe399;border-color:#ffffff35}
+.sf-credit-center .sf-credit-art-large{height:auto;min-height:180px;border-radius:21px;justify-content:space-between;box-shadow:0 9px 22px #02143824}
+.sf-credit-center .sf-credit-art-large strong{max-width:100%}
+.sf-credit-center .sf-credit-art:not(.sf-credit-art-large){width:44px;height:44px;border-radius:12px}
+.sf-credit-center .sf-credit-card-row{padding:15px 12px;gap:10px;font-variant-numeric:tabular-nums}
+.sf-credit-center .sf-credit-empty{border-radius:22px;background:linear-gradient(125deg,rgb(var(--sf-primary)/.11),rgb(var(--sf-primary)/.03));padding:32px 14px}
+`}</style>
     <header className="sf-credit-header">{selectedCard ? <><button className="text-primary flex items-center" onClick={back}><ChevronLeft size={20} />信用卡</button><h1>{selectedCard.name}</h1><button aria-label="編輯卡片" onClick={() => setEditor(selectedCard.id)}><Pencil size={20} /></button></> : <><h1>信用卡</h1><button aria-label="新增信用卡" className="text-primary" onClick={() => setEditor('new')}><Plus /></button></>}</header>
     {saveError && <p role="alert" className="sf-credit-panel mt-3 text-sm text-red-300">{saveError}</p>}
     {saving && <p role="status" className="mt-2 text-sm text-gray-400">帳單儲存中…</p>}
