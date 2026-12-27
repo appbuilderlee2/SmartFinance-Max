@@ -44,3 +44,40 @@ test('correct opening balance and currency before the first entry', async ({page
  await page.reload();
  await expect(page.getByRole('button',{name:/假期/})).toContainText('AUD');
 });
+
+test('withdrawal amount and note stay editable right after editing the account', async ({page})=>{
+ await page.goto('/#/wallet');
+ await page.getByRole('button',{name:'新增第一個儲蓄戶口'}).click();
+ await page.getByLabel('戶口名稱').fill('銀行儲蓄');await page.getByLabel('戶口幣別').selectOption('AUD');await page.getByLabel('起始結餘',{exact:true}).fill('5000');await page.getByRole('dialog').getByRole('button',{name:'儲存',exact:true}).click();
+ await expect(page.getByRole('dialog')).toHaveCount(0);
+ await page.getByRole('button',{name:'存入',exact:true}).click();await page.getByLabel('金額',{exact:true}).fill('500');await page.getByRole('dialog').getByRole('button',{name:'儲存',exact:true}).click();await expect(page.getByRole('dialog')).toHaveCount(0);
+ // Edit the account (opening balance locked by history), save, then add a
+ // withdrawal immediately without reloading (reported 2026-12-27).
+ await page.getByRole('button',{name:'編輯戶口'}).click();
+ await expect(page.getByLabel('起始結餘',{exact:true})).toBeDisabled();
+ await page.getByLabel('戶口名稱').fill('旅行基金');
+ await page.getByRole('dialog').getByRole('button',{name:'儲存',exact:true}).click();
+ await expect(page.getByRole('dialog')).toHaveCount(0);
+ await page.getByRole('button',{name:'提取',exact:true}).click();
+ const amount=page.getByLabel('金額',{exact:true});
+ const note=page.getByLabel('備註',{exact:true});
+ await expect(amount).toBeEnabled();await expect(note).toBeEnabled();
+ await amount.click();await amount.pressSequentially('123');
+ await note.click();await note.pressSequentially('測試提取');
+ await expect(amount).toHaveValue('123');await expect(note).toHaveValue('測試提取');
+ await page.getByRole('dialog').getByRole('button',{name:'儲存',exact:true}).click();
+ await expect(page.getByRole('dialog')).toHaveCount(0);
+ await expect(page.getByText('A$ 5,377',{exact:true})).toBeVisible();
+ await expect(page.getByText(/測試提取/)).toBeVisible();
+ // Sibling flow: edit again, then a deposit must also stay editable.
+ await page.getByRole('button',{name:'編輯戶口'}).click();
+ await page.getByRole('dialog').getByRole('button',{name:'儲存',exact:true}).click();
+ await expect(page.getByRole('dialog')).toHaveCount(0);
+ await page.getByRole('button',{name:'存入',exact:true}).click();
+ await expect(page.getByLabel('金額',{exact:true})).toBeEnabled();
+ await page.getByLabel('金額',{exact:true}).pressSequentially('23');
+ await page.getByLabel('備註',{exact:true}).pressSequentially('測試存入');
+ await page.getByRole('dialog').getByRole('button',{name:'儲存',exact:true}).click();
+ await expect(page.getByRole('dialog')).toHaveCount(0);
+ await expect(page.getByText('A$ 5,400',{exact:true})).toBeVisible();
+});

@@ -11,7 +11,17 @@ export default function BottomSheet({ title, onClose, children }: { title: strin
     const overflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     dialog.showModal();
-    return () => { dialog.close(); document.body.style.overflow = overflow; previous?.focus(); };
+    return () => {
+      // Blur any field inside the sheet before closing: on iOS Safari a
+      // field that keeps focus while its modal dialog is removed can leave
+      // the next sheet's inputs unable to take focus / show the keyboard
+      // (e.g. edit savings account -> add withdrawal, amount/note frozen).
+      const active = document.activeElement as HTMLElement | null;
+      if (active && dialog.contains(active)) active.blur();
+      if (dialog.open) dialog.close();
+      document.body.style.overflow = overflow;
+      if (previous && previous !== document.body && previous.isConnected) previous.focus({ preventScroll: true });
+    };
   }, []);
   return <dialog ref={ref} style={viewport ? { bottom: viewport.bottom, maxHeight: viewport.height * 0.88 } : undefined} aria-label={title} onCancel={event => { event.preventDefault(); onClose(); }} className="sf-sheet" onClick={event => { if (event.target === ref.current) onClose(); }}>
     <div className="sf-sheet-body">

@@ -1,3 +1,7 @@
+## v2.25.1 — 儲蓄提取欄位修正（2026-12-27）
+
+- 修正編輯儲蓄戶口後即刻加入提取（或存入）時金額／備註無法更改：儲蓄操作面板逐個全新開啟，金額只喺編輯詳情鎖定，BottomSheet 關閉時先 blur 欄位再還原焦點，避免 iOS 焦點殘留。新增回歸 E2E（編輯→儲存→提取改金額／備註→儲存，及編輯後存入）。
+
 ## v2.25.0 — 雙向同步及後端搬遷
 
 - 後端預設改為 Cloudflare Workers（Cloady 冇位停機後 FuelMate 先搬、SmartFinance 跟住搬，同一 Token、同一 `app=smartfinance-max` 房間）；已儲存舊 Cloady URL 自動遷移，自訂 URL 不受影響，Cloady 只作手動後備。
