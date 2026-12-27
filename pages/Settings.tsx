@@ -369,7 +369,7 @@ const Settings: React.FC = () => {
   const sections = {
     finance: show('finance', '帳務', '分類', '預算', '報告', '報表', '標籤', '通知', '提醒'),
     preferences: show('preferences', '個人化', '貨幣', '格式', '日期', '每週', '負數', '符號'),
-    appearance: show('appearance', '外觀', '顯示', '主題', 'Fluid', '深色', '淺色', '系統'),
+    appearance: show('appearance', '外觀', '顯示', '主題', 'SmartFinance 3.0', 'Fluid', '深色', '淺色', '系統'),
     data: show('data', '資料', 'IndexedDB', '儲存', '備份', '匯出', '匯入', '還原', '完整性', 'CSV', 'JSON', '進階', '刪除', '同步', '後端'),
     update: show('update', '離線', '更新', '快取', '重新載入', '版本'),
     security: show('security', '安全', '私隱', 'PIN', '鎖定', 'Face ID', 'Touch ID', '生物認證', '切換器'),
@@ -498,14 +498,30 @@ const Settings: React.FC = () => {
       {sections.appearance && <section><h2 className="text-sm text-gray-500 mb-3">外觀與顯示</h2><div className="sf-panel">
             <div className="p-4">
               <div className="flex items-center gap-2 mb-3"><Palette size={17} /><span>主題</span></div>
-              <div className="flex flex-wrap gap-2 mb-4">{[['applefluid-system','跟隨系統'],['applefluid-light','淺色'],['applefluid-dark','深色']].map(([value,label]) => <button aria-pressed={themeColor === value} key={value} onClick={() => setThemeColor(value)} className={`sf-control rounded-lg p-3 ${themeColor === value ? 'text-primary' : ''}`}>{label}</button>)}</div>
+              <div className="sf-skins">
+                {['SmartFinance 3.0', '經典'].map((name,i) => {
+                  const prefix = i ? 'applefluid-' : 'sf3-';
+                  const mode = themeColor.match(/^(?:sf3|applefluid)-(system|light|dark)$/)?.[1] ?? 'system';
+                  return <button key={name} aria-pressed={themeColor.startsWith(prefix)} onClick={() => setThemeColor(prefix + mode)}>
+                    <span aria-hidden="true" className="sf-skin-preview"><i/><i/><i/></span>{name}
+                  </button>;
+                })}
+              </div>
+              <div className="sf-mode-picker" role="group" aria-label="顯示模式">
+                {['跟隨系統','淺色','深色'].map((label,i) => {
+                  const value = (themeColor.startsWith('sf3-') ? 'sf3-' : 'applefluid-') + ['system','light','dark'][i];
+                  return <button aria-pressed={themeColor === value} key={value} onClick={() => setThemeColor(value)}>{label}</button>;
+                })}
+              </div>
               <details open={query ? true : undefined}><summary className="cursor-pointer py-3">其他主題</summary>
-              <div className="grid grid-cols-4 gap-2">
+              <div className="sf-swatches">
                 {[
                   ['blue', '藍色'], ['red', '紅色'], ['green', '綠色'], ['purple', '紫色'], ['orange', '橙色'],
                   ['pink', '粉紅'], ['figma', 'Figma'], ['ios26', '玻璃'], ['blackgold', '黑金'], ['tech', '科技'], ['light', '經典淺色'],
                 ].map(([value, label]) => (
-                  <button key={value} onClick={() => setThemeColor(value)} className={`rounded-lg border px-2 py-3 text-xs ${themeColor === value ? 'border-primary text-primary bg-primary/10' : 'sf-divider text-gray-400'}`}>{label}</button>
+                  <button key={value} aria-pressed={themeColor === value} onClick={() => setThemeColor(value)}>
+                    <i aria-hidden="true" className={'theme-' + value} />{label}
+                  </button>
                 ))}
               </div></details>
             </div>

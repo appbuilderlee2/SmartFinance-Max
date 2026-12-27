@@ -1,6 +1,8 @@
 # SmartFinance-Max (PWA)
 
-目前版本：**v3.0.0**
+目前版本：**v3.0.1**
+
+在「設定 → 外觀與顯示」選擇 SmartFinance 3.0，再選跟隨系統、淺色或深色。升級保留現有主題。
 
 正式網站：https://appbuilderlee2.github.io/SmartFinance-Max/
 

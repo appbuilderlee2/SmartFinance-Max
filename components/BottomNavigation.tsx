@@ -38,7 +38,7 @@ export default function BottomNavigation({ action }: { action?: React.ReactNode 
     return () => { observer.disconnect(); window.removeEventListener('resize', measure); };
   }, [hasAction, keyboardInset]);
   return <>
-    {action && <div data-testid="navigation-action" className="fixed left-4 right-4 z-40" style={{ bottom: actionBottom }}>{action}</div>}
+    {action && <div data-testid="navigation-action" className="relative px-4 z-40" style={{ marginBottom: actionBottom }}>{action}</div>}
     <nav style={keyboardInset ? { transform: `translateY(-${keyboardInset}px)` } : undefined} ref={navRef} aria-label="主要導航" className="sf-tabbar fixed bottom-0 left-0 right-0 sf-surface border-t sf-divider pb-safe-bottom pt-2 px-4 z-50">
       <div className="sf-nav-items">
         {items.map(item => {

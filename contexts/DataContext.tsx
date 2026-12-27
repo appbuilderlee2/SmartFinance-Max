@@ -692,9 +692,10 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (className.startsWith('theme-')) root.classList.remove(className);
       }
 
-      const resolved = normalized === 'applefluid-system'
+      const mode = normalized.replace(/^sf3-/, 'applefluid-');
+      const resolved = mode === 'applefluid-system'
         ? `applefluid-${systemScheme.matches ? 'dark' : 'light'}`
-        : normalized;
+        : mode;
       root.classList.add(`theme-${resolved}`);
       root.dataset.sfTheme = normalized;
       root.dataset.sfResolvedTheme = resolved;
@@ -704,7 +705,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
 
     applyTheme();
-    if (normalized !== 'applefluid-system') return;
+    if (normalized !== 'applefluid-system' && normalized !== 'sf3-system') return;
     systemScheme.addEventListener('change', applyTheme);
     return () => systemScheme.removeEventListener('change', applyTheme);
   }, [storageReady, themeColor]);

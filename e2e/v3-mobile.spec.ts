@@ -36,3 +36,30 @@ for(const theme of ['light','dark'] as const){
   expect(errors).toEqual([]);
  });
 }
+
+test('3.0 theme preserves mode and leaves space for all six tabs and save', async ({page})=>{
+ await page.goto('/#/settings');
+ await page.getByPlaceholder(/搜尋設定/).fill('主題');
+ await page.getByRole('button',{name:'深色',exact:true}).click();
+ await page.getByRole('button',{name:'SmartFinance 3.0',exact:true}).click();
+ await page.reload();
+ await expect(page.locator('html')).toHaveAttribute('data-sf-theme','sf3-dark');
+ await page.addStyleTag({content:'html{--sf-safe-bottom:34px;--sf-safe-top:59px}'});
+ for(const mode of ['dark','light','system']){
+  await page.goto('/#/settings');
+  await page.getByPlaceholder(/搜尋設定/).fill('主題');
+  await page.getByRole('button',{name:mode==='dark'?'深色':mode==='light'?'淺色':'跟隨系統',exact:true}).click();
+  await expect(page.locator('html')).toHaveAttribute('data-sf-theme','sf3-'+mode);
+  await page.goto('/#/add');
+  await expect(page.locator('.sf-entry-scroll')).toBeVisible();
+  for(const width of [320,390,430]){
+   await page.setViewportSize({width,height:width===320?640:932});
+   await expect.poll(async()=>page.evaluate(()=>{
+    const rect=(s:string)=>document.querySelector(s)!.getBoundingClientRect();
+    const bar=rect('.sf-tabbar'), save=rect('.sf-entry-save');
+    return bar.left>=0 && Math.abs(innerWidth-bar.right-bar.left)<1 && save.bottom<=bar.top &&
+     rect('.sf-entry-scroll').bottom<=save.top && rect('.sf-entry-scroll').height>100;
+   })).toBe(true);
+  }
+ }
+});

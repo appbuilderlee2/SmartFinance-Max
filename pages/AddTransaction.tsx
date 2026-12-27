@@ -166,6 +166,7 @@ const EntryForm: React.FC<{ initialDraft: EntryDraft | null }> = ({ initialDraft
         <span aria-hidden="true" />
       </div>
 
+      <div className="sf-entry-scroll">
       <fieldset disabled={saving} className="sf-entry-content p-4 space-y-4 flex-1 pb-56 min-w-0">
         {draftWarning && <p role="alert" className="text-sm text-amber-400">草稿暫時未能保存，請勿關閉頁面</p>}
         {/* Transaction Type Toggle */}
@@ -364,6 +365,7 @@ const EntryForm: React.FC<{ initialDraft: EntryDraft | null }> = ({ initialDraft
 
 
       </fieldset>
+      </div>
 
       {/* Shared navigation; hide both actions while the numeric keypad is open. */}
       {!isNumPadOpen && <BottomNavigation action={
