@@ -74,6 +74,7 @@ export const subscriptionServices: SubscriptionService[] = [
   item('mortgage', '按揭供款', '住屋', '🏡', 'mortgage home loan 房貸 樓 定期'),
   item('strata', '管理費', '住屋', '🏢', 'strata body corporate 物業 大廈 定期'),
   item('council', '市政費／差餉', '住屋', '🏘️', 'council rates 差餉 地租 定期'),
+  item('budget-direct', 'Budget Direct', '保險', '🛡️', 'budgetdirect australia insurance 澳洲 汽車 車保 家居 旅遊 保費 定期', { badge: 'BD', aliases: 'budgetdirect', background: '#c91422' }),
   item('raa', 'RAA', '保險', '🛡️', 'raa insurance 保費 定期', { badge: 'RAA', aliases: 'raa', color: '#111', background: '#ffd200' }),
   item('medibank', 'Medibank', '保險', '🩺', 'medibank health insurance 醫療 醫保 保費 定期', { badge: 'm+', aliases: 'medibank', background: '#003da5' }),
   item('health-insurance', '醫療保險', '保險', '🩺', 'health insurance oshc ovhc 醫保 定期'),
