@@ -10,10 +10,12 @@ import BottomSheet from './BottomSheet';
 
 const labels={deposit:'存入',withdraw:'提取',interest:'利息',transfer:'轉帳'};
 export default function SavingsPanel(){
- const {savingsAccounts:accounts,transactions,currency,saveSavingsAccount,addSavingsEvent}=useData();
+ const {savingsAccounts:accounts,transactions,currency,saveSavingsAccount,addSavingsEvent,updateSavingsEvent,deleteSavingsEvent}=useData();
  const navigate=useNavigate();
  const [selected,setSelected]=useState('');
- const [sheet,setSheet]=useState<'new'|'edit'|SavingsEvent['kind']|null>(null);
+ const [sheet,setSheet]=useState<'new'|'edit'|'event-edit'|SavingsEvent['kind']|null>(null);
+ const [editing,setEditing]=useState<{ownerId:string;event:SavingsEvent}|null>(null);
+ const [confirmDelete,setConfirmDelete]=useState(false);
  const [name,setName]=useState(''),[unit,setUnit]=useState(currency),[amount,setAmount]=useState(''),[date,setDate]=useState(toLocalYMD(new Date())),[note,setNote]=useState(''),[destination,setDestination]=useState('');
  const [error,setError]=useState(''),[busy,setBusy]=useState(false);const lock=useRef(false),operation=useRef('');
  const account=accounts.find(a=>a.id===selected);
@@ -23,23 +25,48 @@ export default function SavingsPanel(){
  const open=(action:typeof sheet)=>{
   const target=action==='edit'?account:undefined;
   operation.current=target?.id ?? makeId('savings');
+  setEditing(null);
   setSheet(action);
   setAmount(target?String(target.openingBalance):'');
   setUnit(target?.currency ?? currency);
   setName(target?.name ?? '');
   setDate(today);setNote('');setDestination('');setError('');setBusy(false);
  };
+ const openEvent=(ownerId:string,event:SavingsEvent)=>{
+  const tx=event.kind==='interest'?transactions.find(t=>t.id===event.transactionId):undefined;
+  operation.current=event.id;
+  setEditing({ownerId,event});
+  setSheet('event-edit');
+  setAmount(String(tx?.amount ?? event.amount));
+  setDate(tx?toLocalYMD(parseDate(tx.date)!):event.date);
+  setNote(tx?.note ?? event.note);
+  setDestination(event.destinationId ?? '');setError('');setBusy(false);setConfirmDelete(false);
+ };
+ const removeEvent=async()=>{
+  if(!editing || lock.current)return;
+  // Two-step inline confirm: the native <dialog> sheet sits in the top
+  // layer, so an app-level confirm dialog would be unreachable beneath it.
+  if(!confirmDelete){setConfirmDelete(true);return;}
+  lock.current=true;setBusy(true);setError('');
+  try{await deleteSavingsEvent(editing.ownerId,editing.event.id);setSheet(null);setEditing(null);}
+  catch(e){setError(e instanceof Error?e.message:'未能刪除');}
+  finally{lock.current=false;setBusy(false);}
+ };
  const interest=account?savingsInterest(account,transactions):[];
  async function submit(e:React.FormEvent){
   e.preventDefault();if(lock.current)return;lock.current=true;setBusy(true);setError('');
   try{
    if(details && !name.trim())throw new Error('請輸入戶口名稱');
-   const value=parseMoneyInput(amount,details?unit:account?.currency ?? currency);
+   const value=parseMoneyInput(amount,details?unit:(editing?accounts.find(a=>a.id===editing.ownerId)?.currency:account?.currency) ?? currency);
    if(value===null || value<0 || (!details && value===0))throw new Error('請輸入有效金額');
    if(sheet==='new'){await saveSavingsAccount({id:operation.current,name:name.trim(),currency:unit,openingBalance:value,events:[]});setSelected(operation.current);}
    else if(sheet==='edit'){
     if(!account || account.id!==operation.current)throw new Error('找不到原有戶口，請重新開啟');
     await saveSavingsAccount({...account,name:name.trim(),currency:unit,openingBalance:value});
+   }
+   else if(sheet==='event-edit'){
+    if(!editing || editing.event.id!==operation.current)throw new Error('找不到原有紀錄，請重新開啟');
+    await updateSavingsEvent(editing.ownerId,editing.event.id,{amount:value,date,note,destinationId:editing.event.kind==='transfer'?destination:undefined});
    }
    else if(account && sheet) await addSavingsEvent(account.id,{id:operation.current,kind:sheet,amount:value,date,note,destinationId:sheet==='transfer'?destination:undefined,transactionId:sheet==='interest'?`${operation.current}-interest`:undefined});
    setSheet(null);
@@ -57,17 +84,17 @@ export default function SavingsPanel(){
    <div className="sf-sub-group p-5"><h3 className="break-words">{account.name}</h3><strong className="text-3xl block my-3">{formatMoney(savingsBalance(account,accounts,transactions),account.currency)}</strong><p>本月利息 {formatMoney(sumMoney(interest.filter(t=>toLocalYMD(parseDate(t.date)!).startsWith(today.slice(0,7))).map(t=>t.amount),account.currency),account.currency)}</p><p>今年利息 {formatMoney(sumMoney(interest.filter(t=>toLocalYMD(parseDate(t.date)!).startsWith(today.slice(0,4))).map(t=>t.amount),account.currency),account.currency)}</p></div>
    <div className="grid grid-cols-2 gap-3 my-4">{(Object.keys(labels) as SavingsEvent['kind'][]).map(kind=><button key={kind} className="sf-control rounded-xl p-3" onClick={()=>open(kind)}>{labels[kind]}</button>)}</div>
    <h3>紀錄</h3><div className="sf-sub-group">
-   {[...account.events.map(e=>({...e,incoming:false})),...accounts.flatMap(a=>a.events.filter(e=>e.kind==='transfer'&&e.destinationId===account.id).map(e=>({...e,incoming:true})))].sort((a,b)=>b.date.localeCompare(a.date)).map(e=>{const tx=e.kind==='interest'?transactions.find(t=>t.id===e.transactionId):undefined;return <div className="sf-wallet-history" key={e.id}><div><strong>{labels[e.kind]}{e.incoming?'轉入':''}{e.kind==='interest'&&!tx?'（帳目已刪除）':''}</strong><small>{tx?toLocalYMD(parseDate(tx.date)!):e.date} · {tx?.note||e.note}</small></div><span>{formatMoney(e.kind==='interest'?(tx?.amount||0):e.amount,account.currency)}</span>{tx&&<button className="text-primary" onClick={()=>navigate(`/view/${tx.id}`)}>查看</button>}</div>;})}
+   {[...account.events.map(e=>({...e,incoming:false,ownerId:account.id})),...accounts.flatMap(a=>a.events.filter(e=>e.kind==='transfer'&&e.destinationId===account.id).map(e=>({...e,incoming:true,ownerId:a.id})))].sort((a,b)=>b.date.localeCompare(a.date)).map(e=>{const tx=e.kind==='interest'?transactions.find(t=>t.id===e.transactionId):undefined;return <div className="sf-wallet-history" key={e.id}><div><strong>{labels[e.kind]}{e.incoming?'轉入':''}{e.kind==='interest'&&!tx?'（帳目已刪除）':''}</strong><small>{tx?toLocalYMD(parseDate(tx.date)!):e.date} · {tx?.note||e.note}</small></div><span>{formatMoney(e.kind==='interest'?(tx?.amount||0):e.amount,account.currency)}</span><button className="text-primary" onClick={()=>openEvent(e.ownerId,e)}>編輯</button>{tx&&<button className="text-primary" onClick={()=>navigate(`/view/${tx.id}`)}>查看</button>}</div>;})}
    <div className="sf-wallet-history"><span>起始結餘</span><b>{formatMoney(account.openingBalance,account.currency)}</b></div></div>
   </>}
-  {sheet&&<BottomSheet key={sheet} title={sheet==='new'?'新增儲蓄戶口':sheet==='edit'?'編輯儲蓄戶口':labels[sheet]} onClose={()=>{if(!busy)setSheet(null);}}><form key={sheet} onSubmit={submit}><fieldset disabled={busy} className="sf-wallet-form">
+  {sheet&&<BottomSheet key={sheet+(editing?.event.id??'')} title={sheet==='new'?'新增儲蓄戶口':sheet==='edit'?'編輯儲蓄戶口':sheet==='event-edit'&&editing?`編輯${labels[editing.event.kind]}紀錄`:labels[sheet as SavingsEvent['kind']]} onClose={()=>{if(!busy)setSheet(null);}}><form key={sheet+(editing?.event.id??'')} onSubmit={submit}><fieldset disabled={busy} className="sf-wallet-form">
    {error&&<p role="alert">{error}</p>}
    {details&&<><label>戶口名稱<input className="sf-field" value={name} maxLength={80} onChange={e=>setName(e.target.value)}/></label><label>戶口幣別<select className="sf-field" disabled={locked} value={unit} onChange={e=>setUnit(e.target.value as Currency)}>{Object.values(Currency).map(c=><option key={c}>{c}</option>)}</select></label></>}
    <label>{details?'起始結餘':'金額'}<input className="sf-field" inputMode="decimal" autoComplete="off" disabled={details&&locked} value={amount} onChange={e=>setAmount(e.target.value)}/></label>
    {!details&&<><label>日期<input type="date" className="sf-field" value={date} max={today} onChange={e=>setDate(e.target.value)}/></label><label>備註<input className="sf-field" autoComplete="off" value={note} onChange={e=>setNote(e.target.value)}/></label></>}
-   {sheet==='transfer'&&<label>轉入戶口<select className="sf-field" value={destination} onChange={e=>setDestination(e.target.value)}><option value="">選擇戶口</option>{accounts.filter(a=>a.id!==account?.id&&a.currency===account?.currency).map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></label>}
-   <small>{locked?'戶口已有交易，幣別及起始結餘已鎖定。調整餘額請用存入或提取。':sheet==='interest'?'實收利息同時記入收入帳目。':'起始結餘、存入、提取及互轉不計收支。'}</small>
-   <button className="sf-primary-button">{busy?'儲存中…':'儲存'}</button>
+   {(sheet==='transfer'||(sheet==='event-edit'&&editing?.event.kind==='transfer'))&&<label>轉入戶口<select className="sf-field" value={destination} onChange={e=>setDestination(e.target.value)}><option value="">選擇戶口</option>{accounts.filter(a=>a.id!==(editing?.ownerId??account?.id)&&a.currency===(editing?accounts.find(x=>x.id===editing.ownerId)?.currency:account?.currency)).map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></label>}
+   <small>{locked?'戶口已有交易，幣別及起始結餘已鎖定。調整餘額請用存入或提取。':(sheet==='interest'||(sheet==='event-edit'&&editing?.event.kind==='interest'))?'實收利息同時記入收入帳目，編輯會同步更新。':'起始結餘、存入、提取及互轉不計收支。'}</small>
+   {sheet==='event-edit'&&<button type="button" className="text-red-500 py-2" onClick={removeEvent}>{confirmDelete?'確認刪除？餘額會即時更新':'刪除紀錄'}</button>}<button className="sf-primary-button">{busy?'儲存中…':'儲存'}</button>
   </fieldset></form></BottomSheet>}
  </section>;
 }

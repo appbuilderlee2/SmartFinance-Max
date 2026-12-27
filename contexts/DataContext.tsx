@@ -87,6 +87,8 @@ interface DataContextType {
   saveWalletSectionOrder: (order: WalletSection[]) => Promise<void>;
   saveSavingsAccount: (account: SavingsAccount) => Promise<void>;
   addSavingsEvent: (id:string,event:SavingsEvent) => Promise<void>;
+  updateSavingsEvent: (ownerId:string,eventId:string,patch:Pick<SavingsEvent,'amount'|'date'|'note'|'destinationId'>) => Promise<void>;
+  deleteSavingsEvent: (ownerId:string,eventId:string) => Promise<void>;
   saveAnnualReserve: (plan: AnnualReserve) => Promise<void>;
   removeAnnualReserve: (id: string) => Promise<void>;
   saveWalletItem: (item: WalletItem) => Promise<void>;
@@ -363,6 +365,45 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if(event.kind==='interest') {
         if(!interestCategory) setCategories(prev=>[...prev,{id:categoryId,name:'利息收入',type:TransactionType.INCOME,icon:'Landmark',color:'bg-emerald-500'}]);
         setTransactions(prev=>[{id:event.transactionId!,amount:event.amount,date:event.date,note:event.note || `${account.name} 利息`,currency:account.currency,type:TransactionType.INCOME,categoryId},...prev]);
+      }
+    });
+  };
+  const updateSavingsEvent = (ownerId:string,eventId:string,patch:Pick<SavingsEvent,'amount'|'date'|'note'|'destinationId'>) => {
+    const owner=savingsAccounts.find(a=>a.id===ownerId);
+    const old=owner?.events.find(e=>e.id===eventId);
+    if(!owner || !old) throw new Error('找不到儲蓄紀錄，請重新開啟');
+    const event={...old,...patch,destinationId:old.kind==='transfer'?patch.destinationId:undefined};
+    const nextAccounts=savingsAccounts.map(a=>a.id===ownerId?{...a,events:a.events.map(e=>e.id===eventId?event:e)}:a);
+    nextAccounts.forEach(validateSavings);
+    if(event.date>toLocalYMD(new Date())) throw new Error('請選擇今日或之前的日期');
+    if(event.kind==='transfer' && !savingsAccounts.some(a=>a.id===event.destinationId && a.currency===owner.currency)) throw new Error('請選擇同幣別的另一個戶口');
+    const interestCategory=categories.find(c=>c.type===TransactionType.INCOME && c.name==='利息收入');
+    const categoryId=interestCategory?.id || makeId('interest-category');
+    const linked=old.kind==='interest'?transactions.find(t=>t.id===old.transactionId):undefined;
+    const nextTransactions=old.kind!=='interest'?transactions
+      : linked?transactions.map(t=>t.id===old.transactionId?{...t,amount:event.amount,date:event.date,note:event.note || `${owner.name} 利息`,currency:owner.currency,type:TransactionType.INCOME}:t)
+      : [{id:old.transactionId!,amount:event.amount,date:event.date,note:event.note || `${owner.name} 利息`,currency:owner.currency,type:TransactionType.INCOME,categoryId},...transactions];
+    if(nextAccounts.some(a=>savingsBalance(a,nextAccounts,nextTransactions)<0)) throw new Error('儲蓄餘額不足');
+    return persistCoreChange(()=>{
+      setSavingsAccounts(nextAccounts);
+      if(old.kind==='interest') {
+        if(!interestCategory && !linked) setCategories(prev=>[...prev,{id:categoryId,name:'利息收入',type:TransactionType.INCOME,icon:'Landmark',color:'bg-emerald-500'}]);
+        setTransactions(nextTransactions);
+      }
+    });
+  };
+  const deleteSavingsEvent = (ownerId:string,eventId:string) => {
+    const owner=savingsAccounts.find(a=>a.id===ownerId);
+    const old=owner?.events.find(e=>e.id===eventId);
+    if(!owner || !old) throw new Error('找不到儲蓄紀錄，請重新開啟');
+    const nextAccounts=savingsAccounts.map(a=>a.id===ownerId?{...a,events:a.events.filter(e=>e.id!==eventId)}:a);
+    const nextTransactions=old.kind==='interest'?transactions.filter(t=>t.id!==old.transactionId):transactions;
+    if(nextAccounts.some(a=>savingsBalance(a,nextAccounts,nextTransactions)<0)) throw new Error('刪除後儲蓄餘額不足');
+    return persistCoreChange(()=>{
+      setSavingsAccounts(nextAccounts);
+      if(old.kind==='interest') {
+        setDeletedIds(previous=>[...new Set([...previous,old.transactionId!])]);
+        setTransactions(nextTransactions);
       }
     });
   };
@@ -722,7 +763,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     <DataContext.Provider value={{
       walletItems, saveWalletItem, removeWalletItem,
       annualReserves, saveAnnualReserve, removeAnnualReserve,
-      savingsAccounts, saveSavingsAccount, addSavingsEvent,
+      savingsAccounts, saveSavingsAccount, addSavingsEvent, updateSavingsEvent, deleteSavingsEvent,
       walletSectionOrder, saveWalletSectionOrder,
       transactions,
       categories: sortedCategories,
