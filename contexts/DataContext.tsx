@@ -85,6 +85,7 @@ interface DataContextType {
   savingsAccounts: SavingsAccount[];
   walletSectionOrder: WalletSection[];
   saveWalletSectionOrder: (order: WalletSection[]) => Promise<void>;
+  removeSavingsAccount: (id:string) => Promise<void>;
   saveSavingsAccount: (account: SavingsAccount) => Promise<void>;
   addSavingsEvent: (id:string,event:SavingsEvent) => Promise<void>;
   updateSavingsEvent: (ownerId:string,eventId:string,patch:Pick<SavingsEvent,'amount'|'date'|'note'|'destinationId'>) => Promise<void>;
@@ -336,6 +337,24 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     validateReserve(plan);
     return persistCoreChange(() => setAnnualReserves(previous => previous.some(item => item.id === plan.id) ? previous.map(item => item.id === plan.id ? plan : item) : [...previous, plan]));
   };
+  const removeSavingsAccount = (id:string) => persistCoreChange(()=>{
+    const prefix=makeId('retained');
+    setSavingsAccounts(prev=>{
+      const removed=prev.find(a=>a.id===id);
+      if(!removed)return prev;
+      const note=(e:SavingsEvent)=>[removed.name+'（已刪除）',e.note].filter(Boolean).join(' · ');
+      return prev.filter(a=>a.id!==id).map(a=>{
+        const events=a.events.map((e):SavingsEvent=>e.kind==='transfer' && e.destinationId===id
+          ? {id:e.id,date:e.date,amount:e.amount,kind:'withdraw',note:note(e)} : e);
+        for(const e of removed.events){
+          if(e.kind==='transfer' && e.destinationId===a.id && removed.currency===a.currency){
+            events.push({id:prefix+'-'+e.id,date:e.date,amount:e.amount,kind:'deposit',note:note(e)});
+          }
+        }
+        return {...a,events};
+      });
+    });
+  });
   const saveSavingsAccount = (account: SavingsAccount) => {
     validateSavings(account);
     const old=savingsAccounts.find(a=>a.id===account.id);
@@ -763,7 +782,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     <DataContext.Provider value={{
       walletItems, saveWalletItem, removeWalletItem,
       annualReserves, saveAnnualReserve, removeAnnualReserve,
-      savingsAccounts, saveSavingsAccount, addSavingsEvent, updateSavingsEvent, deleteSavingsEvent,
+      savingsAccounts, removeSavingsAccount, saveSavingsAccount, addSavingsEvent, updateSavingsEvent, deleteSavingsEvent,
       walletSectionOrder, saveWalletSectionOrder,
       transactions,
       categories: sortedCategories,
