@@ -1,5 +1,6 @@
 import {Regional,brand} from '../components/Regional';
-import {poolArt,wool} from '../components/BankMark';
+import {brandIcons} from '../components/BrandIcons';
+import {poolArt} from '../components/BankMark';
 import { useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, MoreHorizontal, Eye, EyeOff, Ticket, Waves, Plus, Search, Pencil } from 'lucide-react';
@@ -73,7 +74,7 @@ export default function Wallet() {
         const preset=brand(item.name);
         const tone=/coles/i.test(item.name)?'red':/woolworth|woolies/i.test(item.name)?'green':/泳|swim/i.test(item.name)?'pool':item.kind;
         return <button key={item.id} style={tone==='pool'?{backgroundImage:'linear-gradient(#07859a 0%,#07859a 25%,transparent 54%),url('+poolArt+')',backgroundSize:'100% 100%,100% 74%',backgroundPosition:'bottom',backgroundRepeat:'no-repeat'}:preset && tone===item.kind?{backgroundColor:'#'+preset[2],backgroundImage:'radial-gradient(ellipse at 100% 100%,#ffffff28,transparent 54%),repeating-radial-gradient(circle at 110% 140%,transparent 0 12px,#ffffff13 13px 14px)'}:undefined} className={'ac-pass '+tone} onClick={()=>{setParams({id:item.id});setError('')}}>
-          <span>{tone==='pool'?<Waves/>:tone==='green'?<img src={wool} alt="" style={{width:30,borderRadius:12}}/>:tone==='red'?null:preset?<small style={{display:'inline-block',flexShrink:0}}>{preset[1]}</small>:walletIcons[item.kind]}<strong>{item.name}</strong><b>{hidden?'••••':item.kind==='count'?walletBalance(item,transactions)+' / '+(item.openingBalance+item.events.reduce((n,e)=>n+(e.kind==='add'?e.amount:0),0)):remaining(item)}</b></span>
+          <span>{tone==='pool'?<Waves/>:(tone==='green'||tone==='red')?<img src={tone==='green'?brandIcons.wool:brandIcons.coles} alt="" style={{width:36,height:36,borderRadius:10}}/>:preset?<small style={{display:'inline-block',flexShrink:0}}>{preset[1]}</small>:walletIcons[item.kind]}<strong>{item.name}</strong><b>{hidden?'••••':item.kind==='count'?walletBalance(item,transactions)+' / '+(item.openingBalance+item.events.reduce((n,e)=>n+(e.kind==='add'?e.amount:0),0)):remaining(item)}</b></span>
           <small>{statusLabel(item)}</small>
         </button>
       })}</div>
