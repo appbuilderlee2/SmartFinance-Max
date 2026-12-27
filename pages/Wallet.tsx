@@ -1,3 +1,4 @@
+import {poolArt,wool} from '../components/BankMark';
 import { useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, MoreHorizontal, Eye, EyeOff, Ticket, Waves, Plus, Search, Pencil } from 'lucide-react';
@@ -69,8 +70,8 @@ export default function Wallet() {
       {filter!=='all' && <nav className="ac-tabs">{([['cards','全部'],['stored','儲值卡'],['count','次數卡'],['voucher','禮券']] as const).map(([k,v])=><button key={k} aria-pressed={filter===k} onClick={()=>setFilter(k)}>{v}</button>)}</nav>}
       <div className="ac-stack">{visible.map(item=>{
         const tone=/coles/i.test(item.name)?'red':/woolworth|woolies/i.test(item.name)?'green':/泳|swim/i.test(item.name)?'pool':item.kind;
-        return <button key={item.id} className={'ac-pass '+tone} onClick={()=>{setParams({id:item.id});setError('')}}>
-          <span>{tone==='pool'?<Waves/>:walletIcons[item.kind]}<strong>{item.name}</strong><b>{hidden?'••••':remaining(item)}</b></span>
+        return <button key={item.id} style={tone==='pool'?{backgroundImage:'linear-gradient(#07859a 0%,#07859a 25%,transparent 54%),url('+poolArt+')',backgroundSize:'100% 100%,100% 74%',backgroundPosition:'bottom',backgroundRepeat:'no-repeat'}:undefined} className={'ac-pass '+tone} onClick={()=>{setParams({id:item.id});setError('')}}>
+          <span>{tone==='pool'?<Waves/>:tone==='green'?<img src={wool} alt="" style={{width:30,borderRadius:12}}/>:tone==='red'?null:walletIcons[item.kind]}<strong>{item.name}</strong><b>{hidden?'••••':remaining(item)}</b></span>
           <small>{statusLabel(item)}</small>
         </button>
       })}</div>
@@ -188,5 +189,16 @@ const walletStyle = `
 .ac-pass small{font-size:13px;background:#00133659;border-radius:9px;padding:5px 9px}
 .ac-pass.red{--ink:#dc202b}.ac-pass.green{--ink:#137538}.ac-pass.voucher{--ink:#994715}.ac-pass.count{--ink:#6744bc}
 .ac-pass.pool{background:linear-gradient(#007c94 18%,transparent 85%),repeating-linear-gradient(153deg,transparent 0 32px,#ffffff42 34px,transparent 37px),repeating-linear-gradient(24deg,#04aaca 0 19px,#64dae5 22px,#079bbc 26px)}
+.ac-bank-list .sf-wallet-row{transition:background .18s}
+.ac-bank-list .sf-wallet-row:active{background:rgb(var(--sf-primary)/.12)}
+.ac-bank-list .sf-wallet-row b{font-variant-numeric:tabular-nums}
+.ac-account{border-radius:20px;box-shadow:0 8px 20px #0013381c}
+.ac-account p{font-size:14px;line-height:1.85;color:#e3f1ff}
+.ac-pass.green{background:linear-gradient(125deg,#116725,#358938 63%,#136426)}
+.ac-pass.red{background:linear-gradient(145deg,#f43d44,#d51924 60%,#f1494a)}
+.ac-pass.red strong{font-size:23px;letter-spacing:-1px}
+.ac-pass.pool:last-child{min-height:clamp(165px,46vw,235px)}
+.ac-pass.pool:not(:last-child){background-size:100% 180%,100% 74%!important;background-position:top,bottom!important}
+.ac-pass:not(:last-child){min-height:90px}
 .ac-stack{padding-bottom:14px}
 `;
