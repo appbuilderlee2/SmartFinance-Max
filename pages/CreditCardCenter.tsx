@@ -103,7 +103,7 @@ export default function CreditCardCenter() {
 .sf-credit-center .sf-credit-alert-summary span{background:#ffffff1f;color:white;font-weight:600;padding:10px 3px}
 .sf-credit-center .sf-credit-alert-summary span.text-red-400{background:#aa193e}
 .sf-credit-center .sf-credit-due{color:#ffe399;border-color:#ffffff35}
-.sf-credit-center .sf-credit-art-large{height:auto;min-height:180px;border-radius:21px;justify-content:space-between;box-shadow:0 9px 22px #02143824}
+.sf-credit-center .sf-credit-art-large{width:100%;height:auto;min-height:180px;border-radius:21px;justify-content:space-between;box-shadow:0 9px 22px #02143824}
 .sf-credit-center .sf-credit-art-large strong{max-width:100%}
 .sf-credit-center .sf-credit-art:not(.sf-credit-art-large){width:44px;height:44px;border-radius:12px}
 .sf-credit-center .sf-credit-card-row{padding:15px 12px;gap:10px;font-variant-numeric:tabular-nums}
