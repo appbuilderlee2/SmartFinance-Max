@@ -1,10 +1,10 @@
 import { useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, ListOrdered, Plus, Search, Pencil } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, MoreHorizontal, Eye, EyeOff, Ticket, Waves, Plus, Search, Pencil } from 'lucide-react';
 import { useData } from '../contexts/DataContext';
 import { Currency, WalletItem } from '../types';
 import { hasWalletHistory, walletBalance, walletStatus, walletLabels, walletIcons } from '../utils/wallet';
-import { formatMoney, parseMoneyInput } from '../utils/money';
+import { formatMoney, parseMoneyInput, sumMoney } from '../utils/money';
 import { parseLocalYMD, toLocalYMD, parseDate } from '../utils/date';
 import { makeId } from '../utils/id';
 import { showAppConfirm } from '../utils/appDialog';
@@ -16,15 +16,16 @@ import { subscriptionAmount, nextChargeDate, completedOneOff } from '../utils/su
 import SavingsPanel from '../components/SavingsPanel';
 import { moveWalletSection, type WalletSection } from '../utils/walletSections';
 
+import { savingsBalance, savingsInterest } from '../utils/savings';
 type Kind = WalletItem['kind'];
 export default function Wallet() {
-  const { walletItems, transactions, subscriptions, currency, saveWalletItem, removeWalletItem, walletSectionOrder, saveWalletSectionOrder } = useData();
+  const { savingsAccounts, walletItems, transactions, subscriptions, currency, saveWalletItem, removeWalletItem, walletSectionOrder, saveWalletSectionOrder } = useData();
   const navigate = useNavigate(), [params, setParams] = useSearchParams();
   const selected = walletItems.find(item => item.id === params.get('id'));
   const [today, setToday] = useState(() => toLocalYMD(new Date()));
   useEffect(() => observeLocalDay(setToday), []);
   const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState<'all' | 'savings' | 'subscription' | Kind>('all');
+  const [filter, setFilter] = useState<'all' | 'savings' | 'subscription' | 'cards' | Kind>('all');
   const [status, setStatus] = useState('active');
   const [sheet, setSheet] = useState<'choose' | 'order' | Kind | 'edit' | 'add' | 'use' | null>(null);
   const [error, setError] = useState('');
@@ -40,7 +41,7 @@ export default function Wallet() {
   const remaining = (item: WalletItem) => item.kind === 'stored' ? formatMoney(walletBalance(item, transactions), item.currency) : `${walletBalance(item, transactions)} ${item.kind === 'count' ? '次' : '張'}`;
   const statusLabel = (item: WalletItem) => ({ active: item.expiresOn ? `有效至 ${item.expiresOn}` : '無到期日', used: '已用完', expired: '已過期' }[walletStatus(item, transactions, today)]);
   const matches = (name: string) => name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase());
-  const visible = walletItems.filter(item => (filter === 'all' || filter === item.kind) && matches(item.name) && (status === 'all' || walletStatus(item, transactions, today) === status))
+  const visible = walletItems.filter(item => (filter === 'all' || filter === 'cards' || filter === item.kind) && matches(item.name) && (status === 'all' || walletStatus(item, transactions, today) === status))
     .sort((a,b) => (a.expiresOn || '9999').localeCompare(b.expiresOn || '9999') || a.name.localeCompare(b.name));
   const subs = subscriptions.filter(sub => sub.status !== 'cancelled' && !completedOneOff(sub) && matches(sub.name)).sort((a,b) => (nextChargeDate(a) || '9999').localeCompare(nextChargeDate(b) || '9999'));
   const history = selected ? [
@@ -55,18 +56,28 @@ export default function Wallet() {
     catch (e) { setError(e instanceof Error ? e.message : '未能儲存順序'); }
     finally { lock.current = false; setBusy(false); }
   }
+  const [hidden, hide] = useState(false);
+  const [searching, search] = useState(false);
+  const codes = [...new Set(savingsAccounts.map(a=>a.currency))];
+  const limit = parseLocalYMD(today)!;
+  limit.setDate(limit.getDate()+7);
+  const due = visible.find(i=>i.expiresOn && i.expiresOn<=toLocalYMD(limit) && walletStatus(i,transactions,today)==='active');
   const sections: Record<WalletSection, React.ReactNode> = {
-    savings: (filter === 'all' || filter === 'savings') ? <SavingsPanel /> : null,
-    subscriptions: (filter === 'all' || filter === 'subscription') ? <section data-testid="wallet-section-subscriptions"><div className="sf-wallet-section-title"><h2>訂閱與定期項目</h2><button onClick={() => navigate('/subscriptions', { state: { from: '/wallet' } })}>管理全部 <ChevronRight size={16} /></button></div><div className="sf-sub-group">{subs.slice(0, filter === 'subscription' ? subs.length : 3).map(sub => <button className="sf-wallet-row" key={sub.id} onClick={() => navigate(`/subscriptions/${sub.id}/edit`, { state: { from: '/wallet' } })}><SubscriptionServiceIcon icon={sub.icon} name={sub.name} /><span><strong>{sub.name}</strong><small>{sub.status === 'paused' ? '已暫停' : sub.nextBillingDate ? `下次 ${nextChargeDate(sub)}` : '不再續訂'}</small></span><b>{formatMoney(subscriptionAmount(sub, nextChargeDate(sub)), sub.currency || currency)}</b><ChevronRight size={18} /></button>)}{!subs.length && <button className="sf-wallet-empty" onClick={() => navigate('/add-subscription')}>{query ? '找不到訂閱' : '新增訂閱或定期項目'} <Plus size={18} /></button>}</div></section> : null,
+    savings: (filter === 'all' || filter === 'savings') ? <SavingsPanel compact hidden={hidden} query={query} /> : null,
+    subscriptions: (filter === 'all' || filter === 'subscription') ? <section data-testid="wallet-section-subscriptions"><div className="sf-wallet-section-title"><h2>訂閱與定期項目</h2><button onClick={() => navigate('/subscriptions', { state: { from: '/wallet' } })}>管理全部 <ChevronRight size={16} /></button></div><div className="sf-sub-group">{subs.slice(0, filter === 'subscription' ? subs.length : 3).map(sub => <button className="sf-wallet-row" key={sub.id} onClick={() => navigate(`/subscriptions/${sub.id}/edit`, { state: { from: '/wallet' } })}><SubscriptionServiceIcon icon={sub.icon} name={sub.name} /><span><strong>{sub.name}</strong><small>{sub.status === 'paused' ? '已暫停' : sub.nextBillingDate ? `下次 ${nextChargeDate(sub)}` : '不再續訂'}</small></span><b>{hidden ? "••••" : formatMoney(subscriptionAmount(sub, nextChargeDate(sub)), sub.currency || currency)}</b><ChevronRight size={18} /></button>)}{!subs.length && <button className="sf-wallet-empty" onClick={() => navigate('/add-subscription')}>{query ? '找不到訂閱' : '新增訂閱或定期項目'} <Plus size={18} /></button>}</div></section> : null,
     cards: filter !== 'subscription' && filter !== 'savings' ? <section data-testid="wallet-section-cards" className="sf-wallet-cards"><div className="sf-wallet-section-title"><h2>卡券</h2><select aria-label="卡券狀態" value={status} onChange={e => setStatus(e.target.value)}><option value="active">可使用</option><option value="used">已用完</option><option value="expired">已過期</option><option value="all">全部狀態</option></select></div>
-      {(['stored','count','voucher'] as const).filter(kind => filter === 'all' || filter === kind).map(kind => {
-        const rows = visible.filter(item => item.kind === kind);
-        return rows.length ? <div className="sf-wallet-card-kind" key={kind}><h2>{walletLabels[kind]}</h2><div className="sf-sub-group">{rows.map(item => <button key={item.id} className="sf-wallet-row" onClick={() => { setParams({id:item.id}); setError(''); }}><span className="sf-wallet-icon">{walletIcons[kind]}</span><span><strong>{item.name}</strong><small>{statusLabel(item)}</small></span><b>{remaining(item)}</b><ChevronRight size={18} /></button>)}</div></div> : null;
-      })}
+      {filter!=='all' && <nav className="ac-tabs">{([['cards','全部'],['stored','儲值卡'],['count','次數卡'],['voucher','禮券']] as const).map(([k,v])=><button key={k} aria-pressed={filter===k} onClick={()=>setFilter(k)}>{v}</button>)}</nav>}
+      <div className="ac-stack">{visible.map(item=>{
+        const tone=/coles/i.test(item.name)?'red':/woolworth|woolies/i.test(item.name)?'green':/泳|swim/i.test(item.name)?'pool':item.kind;
+        return <button key={item.id} className={'ac-pass '+tone} onClick={()=>{setParams({id:item.id});setError('')}}>
+          <span>{tone==='pool'?<Waves/>:walletIcons[item.kind]}<strong>{item.name}</strong><b>{hidden?'••••':remaining(item)}</b></span>
+          <small>{statusLabel(item)}</small>
+        </button>
+      })}</div>
       {!visible.length && <div className="sf-wallet-empty sf-sub-group">{walletItems.length ? '沒有符合條件的卡券' : '儲值卡、次數卡及禮券放喺呢度'}<button className="text-primary" onClick={() => openSheet('choose')}>新增</button></div>}</section> : null,
   };
-  return <main className="sf-wallet sf-hub-page">
-    <header className="sf-wallet-header">{selected ? <><button aria-label="返回錢包" onClick={() => { setParams({}); setError(''); }}><ChevronLeft /></button><h1>{selected.name}</h1><button aria-label="編輯卡券" onClick={() => openSheet('edit')}><Pencil size={18} /><span className="ml-1 text-sm">編輯</span></button></> : <><h1 className="sf-page-title">錢包</h1><button aria-label="新增錢包項目" onClick={() => openSheet('choose')}><Plus /></button></>}</header>
+  return <main className="sf-wallet sf-hub-page"><style>{walletStyle}</style>
+    <header className="sf-wallet-header">{selected ? <><button aria-label="返回錢包" onClick={() => { setParams({}); setError(''); }}><ChevronLeft /></button><h1>{selected.name}</h1><button aria-label="編輯卡券" onClick={() => openSheet('edit')}><Pencil size={18} /><span className="ml-1 text-sm">編輯</span></button></> : <><h1 className="sf-page-title">錢包</h1><button aria-label="開關搜尋" onClick={()=>{search(!searching);setQuery('')}}><Search size={21}/></button><button aria-label="調整錢包區塊順序" onClick={()=>openSheet('order')}><MoreHorizontal/></button><button aria-label="新增錢包項目" onClick={() => openSheet('choose')}><Plus /></button></>}</header>
     {error && !sheet && <p role="alert" className="sf-entry-error">{error}</p>}
     {params.get('id') && !selected && <p role="status">卡券已移除<button className="text-primary p-3" onClick={() => setParams({})}>返回錢包</button></p>}
     {selected ? <>
@@ -76,8 +87,21 @@ export default function Wallet() {
       <section><h2>使用紀錄</h2><div className="sf-sub-group">{history.length ? history.map(event => <div key={event.id} className="sf-wallet-history"><div><strong>{event.label}</strong><small>{event.date}{event.note ? ` · ${event.note}` : ''}</small></div><span>{event.amount}</span>{event.transaction ? <button aria-label="查看支出" onClick={() => navigate(`/view/${event.id}`)}><ChevronRight size={20} /></button> : <button disabled={busy} className="text-primary" onClick={() => run(async () => { if (!await showAppConfirm('移除此紀錄並重新計算餘額？', { title: '刪除紀錄', confirmLabel: '刪除', destructive: true })) return; await saveWalletItem({ ...selected, events: selected.events.filter(item => item.id !== event.id) }); })}>刪除</button>}</div>) : <p className="p-5 text-gray-400">尚未有使用紀錄</p>}</div></section>
       <button disabled={busy} className="sf-wallet-delete" onClick={() => run(async () => { if (!await showAppConfirm('將移除卡券及使用紀錄，已有支出會保留。', { title: '刪除卡券？', confirmLabel: '刪除卡券', destructive: true })) return; await removeWalletItem(selected.id); setParams({}); })}>刪除卡券</button>
     </> : <>
-      <div className="sf-wallet-filter-row"><label className="sf-service-search"><Search size={20} /><input aria-label="搜尋錢包" value={query} onChange={e => setQuery(e.target.value)} placeholder="搜尋名稱" type="search" /></label><button className="sf-wallet-order-button" aria-label="調整錢包區塊順序" onClick={() => openSheet('order')}><ListOrdered size={18} />調整順序</button></div>
-      <nav className="sf-service-groups" aria-label="錢包分類">{([['all','全部'],['savings','儲蓄'],['subscription','訂閱／定期'],['stored','儲值卡'],['count','次數卡'],['voucher','禮券']] as const).map(([key,label]) => <button key={key} aria-pressed={filter === key} onClick={() => setFilter(key)}>{label}</button>)}</nav>
+      {searching && <label className="sf-service-search"><Search size={20}/><input autoFocus aria-label="搜尋錢包" value={query} onChange={e=>setQuery(e.target.value)} placeholder="搜尋名稱" type="search"/></label>}
+      <div className="ac-hero">
+        <button aria-label={hidden?'顯示金額':'隱藏金額'} onClick={()=>hide(!hidden)}>{hidden?<EyeOff/>:<Eye/>}</button>
+        {(codes.length?codes:[currency]).map(code=>{
+          const group=savingsAccounts.filter(a=>a.currency===code);
+          const total=sumMoney(group.map(a=>savingsBalance(a,savingsAccounts,transactions)),code);
+          const interest=sumMoney(group.flatMap(a=>savingsInterest(a,transactions)).filter(t=>{
+            const d=parseDate(t.date);
+            return d && toLocalYMD(d).startsWith(today.slice(0,7));
+          }).map(t=>t.amount),code);
+          return <div key={code}>{code} 總儲蓄<strong aria-label="總儲蓄餘額"><span className="sr-only">總儲蓄 </span>{hidden?'••••':formatMoney(total,code)}</strong>本月利息　{hidden?'••••':formatMoney(interest,code)}</div>
+        })}
+      </div>
+      <nav className="ac-tabs" aria-label="錢包分類">{([['all','全部'],['savings','儲蓄'],['subscription','訂閱'],['cards','卡券']] as const).map(([key,label])=><button key={key} aria-pressed={filter===key || (key==='cards' && ['stored','count','voucher'].includes(filter))} onClick={()=>setFilter(key)}>{label}</button>)}</nav>
+      {due && <button className="ac-alert" onClick={()=>setParams({id:due.id})}><Ticket size={18}/>{due.name} · {due.expiresOn===today?'今日':due.expiresOn} 到期<ChevronRight size={16}/></button>}
       {walletSectionOrder.map(section => <div key={section} className="sf-wallet-section-slot">{sections[section]}</div>)}
     </>}
     {sheet && <BottomSheet title={sheet === 'choose' ? '新增錢包項目' : sheet === 'order' ? '調整顯示順序' : sheet === 'edit' ? '編輯卡券' : sheet === 'add' ? (selected?.kind === 'stored' ? '增值' : '增加數量') : sheet === 'use' ? '使用卡券' : `新增${walletLabels[sheet]}`} onClose={() => { if (!busy) { setSheet(null); setError(''); } }}>
@@ -135,3 +159,34 @@ function WalletAction({ item, action, busy, onSave, onError }: { item: WalletIte
     <button className="sf-primary-button">{busy ? '儲存中…' : '確認'}</button>
   </fieldset></form>;
 }
+const walletStyle = `
+.sf-wallet:has(.ac-hero) .sf-wallet-header{gap:0;margin-bottom:8px}
+.sf-wallet:has(.ac-hero) .sf-wallet-header h1{margin-right:auto;font-weight:800}
+.sf-wallet:has(.ac-hero) .sf-wallet-header button{color:inherit}
+.ac-hero{border-radius:20px;padding:18px;color:white;background:repeating-radial-gradient(ellipse at 130% 135%,transparent 0 6px,#67ceff33 7px,transparent 8px),linear-gradient(115deg,#021744,#0057dc);font-size:14px;position:relative;isolation:isolate;overflow:hidden}
+.ac-hero:before{content:"";position:absolute;inset:0;background:linear-gradient(100deg,#021744 25%,transparent);z-index:-1}
+.ac-hero button{float:right;width:44px;height:44px;display:grid;place-items:center}
+.ac-hero strong{display:block;font-size:clamp(24px,7.8vw,34px);letter-spacing:-1px;overflow-wrap:anywhere;margin:2px 0}
+.ac-hero div+div{border-top:1px solid #ffffff40;margin-top:12px;padding-top:12px}
+.ac-tabs,.ac-alert{display:flex;align-items:center;background:rgb(var(--sf-text-primary)/.07);border-radius:13px;margin:12px 0;padding:3px}
+.ac-tabs button{flex:1;min-height:39px;border-radius:10px;font-weight:600;font-size:14px}
+.ac-tabs button[aria-pressed=true]{background:rgb(var(--sf-primary));color:white}
+.ac-alert{background:#ffa50029;width:100%;text-align:left;gap:9px;padding:12px;font-size:14px;overflow-wrap:anywhere}
+.ac-alert svg{flex:none}.ac-alert svg:first-child{color:#f58a00}.ac-alert svg:last-child{margin-left:auto}
+.sf-wallet:has(.ac-hero) .sf-wallet-row{min-height:56px;padding:9px 12px;gap:9px}
+.sf-wallet:has(.ac-hero) .sf-wallet-section-title{margin:8px 0 3px}
+.sf-wallet:has(.ac-hero) .sf-wallet-row strong{font-weight:600;font-size:15px}
+.ac-pass{width:100%;display:block;position:relative;text-align:left;border-radius:18px;color:white;background:linear-gradient(115deg,#12275955,transparent),linear-gradient(145deg,transparent 55%,#ffffff17 55% 70%,transparent 70%),var(--ink,#2857bc);padding:15px 16px;box-shadow:0 -2px 9px #00133424,inset 0 1px 1px #ffffff70;font-size:18px}
+.ac-pass span{display:flex;align-items:center;gap:9px;min-height:32px}
+.ac-pass strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ac-pass b{margin-left:auto;max-width:48%;overflow-wrap:anywhere;text-align:right;flex-shrink:0}
+.ac-pass svg{flex:none}
+.ac-pass:not(:last-child){padding-bottom:28px;margin-bottom:-20px}
+.ac-pass:not(:last-child) small{display:none}
+.ac-pass:last-child{min-height:154px;display:flex;flex-direction:column;justify-content:space-between}
+.ac-pass:last-child span{width:100%}
+.ac-pass small{font-size:13px;background:#00133659;border-radius:9px;padding:5px 9px}
+.ac-pass.red{--ink:#dc202b}.ac-pass.green{--ink:#137538}.ac-pass.voucher{--ink:#994715}.ac-pass.count{--ink:#6744bc}
+.ac-pass.pool{background:linear-gradient(#007c94 18%,transparent 85%),repeating-linear-gradient(153deg,transparent 0 32px,#ffffff42 34px,transparent 37px),repeating-linear-gradient(24deg,#04aaca 0 19px,#64dae5 22px,#079bbc 26px)}
+.ac-stack{padding-bottom:14px}
+`;
