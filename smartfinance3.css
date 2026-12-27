@@ -190,3 +190,22 @@ html[data-sf-theme^="sf3-"] .sf-entry-number span:where(:first-child,:last-child
 html[data-sf-theme^="sf3-"] body :is(.sf-entry-switch,.sf-hub-tabs,.sf-credit-tabs,.ac-tabs)>button[aria-pressed=true],
 html[data-sf-theme^="sf3-"] body :is(.sf-entry-save button,.sf-primary-button,.sf-number-grid button.bg-primary){background:linear-gradient(115deg,#2453ce,#006aa9);color:white}
 html[data-sf-theme^="sf3-"] body :is(.sf-calendar-grid,.sf-panel:not(.sf-wave,.ac-account,.sf-hero-bg),.sf-sub-group,.sf-credit-panel){border:1px solid var(--v3-edge);box-shadow:var(--v3-shadow);border-radius:var(--v3-radius)}
+
+/* All six root titles share one safe-area offset and line box. */
+html body :is(.sf-entry-page,.sf-calendar-page,.sf-settings-page,.sf-hub-page,.sf-credit-center){
+  padding-top:calc(var(--sf-safe-top) + 8px);margin-top:0
+}
+html body :is(.sf-settings-page,.sf-hub-page,.sf-credit-center){padding-inline:16px}
+html body :is(.sf-entry-page>.sf-topbar,.sf-calendar-page>.sf-page-header,.sf-hub-page>.sf-wallet-header,.sf-credit-center>.sf-credit-header){
+  padding-block:0;min-height:56px;align-items:center;margin-top:0
+}
+html body :is(.sf-entry-page>.sf-topbar,.sf-calendar-page>.sf-page-header){padding-inline:16px}
+html body .sf-settings-page>header>.sf-page-title{min-height:56px;display:flex;align-items:center}
+html body :is(.sf-page-header,.sf-wallet-header,.sf-credit-header,.sf-settings-page>header,.sf-entry-page>.sf-topbar)>:is(h1,h2):first-of-type{
+  margin-block:0;font-size:clamp(26px,7.5vw,32px);font-weight:750;line-height:1.24;letter-spacing:-.025em
+}
+html body .sf-entry-page button.sf-entry-amount[data-flow=income]{background:linear-gradient(115deg,#086444,#098055);border:0}
+html body .sf-entry-page button.sf-entry-amount[data-flow=expense]{background:linear-gradient(115deg,#a21c39,#cc3441);border:0}
+html body .sf-entry-page .sf-entry-amount .sf-entry-number span{color:white!important}
+html body .sf-number-grid button.sf-operation{color:var(--v3-blue);background:rgb(var(--sf-primary)/.12);font-weight:650}
+.sf-key-display span{min-width:0;max-height:3.6em;overflow:auto;line-height:1.2}

@@ -14,7 +14,8 @@ import BottomNavigation from '../components/BottomNavigation';
 import { rememberTags } from '../utils/tagHistory';
 import TagPicker from '../components/TagPicker';
 import { localYMDToStoredISOString, toLocalYMD, parseDate } from '../utils/date';
-import { parseMoneyInput } from '../utils/money';
+import { calculateAmount } from '../utils/amountCalculator';
+import { getCurrencyFractionDigits, parseMoneyInput } from '../utils/money';
 import { chooseRecurrenceStart } from '../utils/recurrenceChoice';
 import { resolveEntryDate } from '../utils/entryDate';
 import { observeLocalDay } from '../utils/dayBoundary';
@@ -74,6 +75,52 @@ const EntryForm: React.FC<{ initialDraft: EntryDraft | null }> = ({ initialDraft
       .sort((a, b) => (latest.get(b.id) || 0) - (latest.get(a.id) || 0));
   }, [categories, transactions, transactionType]);
   const matchingCategories = categoryQuery.trim() ? categoryOptions.filter(c => c.name.toLocaleLowerCase().includes(categoryQuery.trim().toLocaleLowerCase())) : [];
+  const [expression, setExpression] = useState('');
+  const displayRef = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const el = displayRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [expression, isNumPadOpen]);
+  const [calcError, setCalcError] = useState('');
+  const [evaluated, setEvaluated] = useState(false);
+  const digits = getCurrencyFractionDigits(txCurrency);
+  const pressKey = (key: string) => {
+    setCalcError('');
+    if (key === '=' || key === '✓') {
+      try {
+        const result = calculateAmount(expression || '0', digits);
+        setExpression(result);
+        setAmount(result);
+        setEvaluated(true);
+        if (key === '✓') setIsNumPadOpen(false);
+      } catch (error) {
+        setCalcError((error as Error).message);
+      }
+      return;
+    }
+    setEvaluated(false);
+    let next = expression;
+    if (key === 'AC') next = '';
+    else if (key === '⌫') next = next.slice(0, -1);
+    else if ('+−×÷'.includes(key)) next = (next || '0').replace(/[+−×÷.]$/, '') + key;
+    else {
+      if (evaluated) next = '';
+      const current = next.split(/[+−×÷]/).pop() || '';
+      if (key === '.') {
+        if (!digits || current.includes('.') || current.length >= 11) return;
+        next += current ? '.' : '0.';
+      } else {
+        if (current.length >= 12 || (current.includes('.') && current.split('.')[1].length >= digits)) return;
+        next = (current === '0' ? next.slice(0,-1) : next) + key;
+      }
+    }
+    if (next.length > 80) return setCalcError('算式過長');
+    setExpression(next);
+    // Only save plain amounts to the existing draft.
+    if (!/[+−×÷]/.test(next)) setAmount(next || '0');
+  };
+  const finishInput = () => pressKey('✓');
+
   const changeType = (type: TransactionType) => { setTransactionType(type); setSelectedCategory(null); setCategoryQuery(''); setFormError(''); if (type === TransactionType.INCOME) setWalletItemId(''); };
 
   useEffect(() => {
@@ -194,7 +241,8 @@ const EntryForm: React.FC<{ initialDraft: EntryDraft | null }> = ({ initialDraft
         <button
           type="button"
           aria-label="輸入金額"
-          onClick={() => setIsNumPadOpen(true)}
+          data-flow={transactionType === TransactionType.INCOME ? 'income' : 'expense'}
+          onClick={() => { setExpression(amount); setCalcError(''); setEvaluated(false); setIsNumPadOpen(true); }}
           className={`sf-entry-amount sf-card w-full py-4 px-4 flex flex-col items-center justify-center transition-colors duration-300 cursor-pointer ${transactionType === TransactionType.INCOME ? 'bg-green-500/10 border border-green-500/20' : ''
           }`}>
           <div className="sf-entry-number flex items-baseline text-white">
@@ -379,39 +427,15 @@ const EntryForm: React.FC<{ initialDraft: EntryDraft | null }> = ({ initialDraft
       {isNumPadOpen && (
         <div 
           className="fixed inset-0 z-40 bg-black/60" 
-          onClick={() => setIsNumPadOpen(false)}
+          onClick={finishInput}
         >
           <div 
             className="sf-keyboard fixed bottom-0 left-0 right-0 z-50" role="dialog" aria-label="金額鍵盤"
             onClick={(e) => e.stopPropagation()} // Prevent closing when clicking on the pad itself
           >
-            <div className="sf-key-display"><small>{txCurrency}</small><span aria-live="polite">{getCurrencySymbol(txCurrency)}{amount||'0'}</span></div>
-            <NumPad
-              onNumber={(num) => {
-                if (num === '.') {
-                  if (txCurrency !== Currency.JPY && !amount.includes('.')) setAmount((amount || '0') + '.');
-                } else if (amount === '0') {
-                  setAmount(num);
-                } else {
-                  // Limit to 2 decimal places
-                  const parts = amount.split('.');
-                  if (parts.length === 2 && parts[1].length >= 2) return;
-                  if (amount.length < 12) setAmount(amount + num);
-                }
-              }}
-              onDelete={() => {
-                if (amount.length > 1) {
-                  setAmount(amount.slice(0, -1));
-                } else {
-                  setAmount('0');
-                }
-              }}
-              onClear={() => setAmount('0')}
-              onDone={() => {
-                setIsNumPadOpen(false);
-                // Optional: Automatically scroll to the next logical field after amount entry
-              }}
-            />
+            <div className="sf-key-display"><small>{txCurrency}</small><span ref={displayRef} aria-live="polite">{getCurrencySymbol(txCurrency)}{expression||'0'}</span></div>
+            {calcError && <p role="alert" className="sf-entry-error mx-4">{calcError}</p>}
+            <NumPad onKey={pressKey} integerOnly={!digits} />
           </div>
         </div>
       )}
