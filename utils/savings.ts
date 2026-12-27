@@ -2,10 +2,12 @@ import { Currency, Transaction, TransactionType } from '../types';
 import { parseLocalYMD } from './date';
 import { toMinorUnits, fromMinorUnits, parseMoneyInput } from './money';
 export const SAVINGS_KEY = 'smartfinance_savings';
-export interface SavingsAccount { id:string; name:string; currency:Currency; openingBalance:number; events:SavingsEvent[] }
+export interface SavingsAccount { memo?:string; groupId?:string; id:string; name:string; currency:Currency; openingBalance:number; events:SavingsEvent[] }
 export interface SavingsEvent { id:string; kind:'deposit'|'withdraw'|'interest'|'transfer'; amount:number; date:string; note:string; destinationId?:string; transactionId?:string }
 export function validateSavings(account:SavingsAccount) {
  if(!account || typeof account.id!=='string' || !account.id.trim() || typeof account.name!=='string' || !account.name.trim() || account.name.length>80 || !Object.values(Currency).includes(account.currency) || !Array.isArray(account.events)) throw new Error('儲蓄戶口資料不正確');
+ if(account.memo!==undefined && (typeof account.memo!=='string'||account.memo.length>120)) throw new Error('戶口備註最多 120 字');
+ if(account.groupId!==undefined && (typeof account.groupId!=='string'||!account.groupId.trim())) throw new Error('戶口群組不正確');
  const money=(n:number)=>typeof n==='number' && Number.isFinite(n) && n>=0 && parseMoneyInput(String(n),account.currency)!==null;
  if(!money(account.openingBalance)) throw new Error('起始結餘不正確');
  const ids=new Set<string>();
