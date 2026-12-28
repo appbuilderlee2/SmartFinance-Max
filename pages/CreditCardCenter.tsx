@@ -10,6 +10,7 @@ import { Currency } from '../types';
 import BottomSheet from '../components/BottomSheet';
 import { flushStorage, getSaveStatus, retryStorage } from '../utils/storage';
 import { showAppConfirm } from '../utils/appDialog';
+import { cardFaceImage } from '../utils/cardFaceIcon';
 
 const Manager = lazy(() => import('./CreditCardManager'));
 const dateLabel = (date?: string) => date ? date.replace(/^\d{4}-0?/, '').replace('-0', '/') .replace('-', '/') : '未設定';
@@ -97,7 +98,7 @@ export default function CreditCardCenter() {
   };
   const bills = liveCycles.filter(c => (c.dueDate?.slice(0,7) || c.yearMonth) === month && cycleCurrency(c) === unit && (status === 'all' || (status === 'paid' ? c.status === 'closed' : c.status !== 'closed'))).sort((a,b) => (a.dueDate || '9999').localeCompare(b.dueDate || '9999'));
   const featured = pending[0] ? creditCards.find(c=>c.id===pending[0].cardId) : creditCards.find(c=>(c.currency||currency)===unit);
-  const cardArt = (name: string, digits?: string, large = false) => <div style={{background:large&&/hsbc|滙豐|匯豐/i.test(name)?'conic-gradient(from 45deg at 70% 53%,#6b0015,#c5092c 12%,#570113 12%,#220610 25%,#70001b 25%,#ce0428 49%,#80001a 49%,#330412 73%,#c91539 73%,#6b0015)':'radial-gradient(ellipse at 100% 0%,#ffffff33,transparent 62%),linear-gradient(130deg,'+bankColor(name)+',#081635)'}} className={large ? 'sf-credit-art sf-credit-art-large' : 'sf-credit-art'}>{large ? <><div className="sf-plastic-title"><BankMark name={name}/><strong>{name}</strong></div><i className="sf-chip" aria-hidden="true"/><span>•••• •••• •••• {digits?.slice(-4) || '未設定'}</span></> : <BankMark name={name}/>}</div>;
+  const cardArt = (card: { name: string; imageUrl?: string; lastFourDigits?: string }, large = false) => { const face = cardFaceImage(card); if (face) return <img src={face} alt={card.name} className={large ? 'sf-credit-face sf-credit-face-large' : 'sf-credit-face'} />; const name = card.name; return <div style={{background:large&&/hsbc|滙豐|匯豐/i.test(name)?'conic-gradient(from 45deg at 70% 53%,#6b0015,#c5092c 12%,#570113 12%,#220610 25%,#70001b 25%,#ce0428 49%,#80001a 49%,#330412 73%,#c91539 73%,#6b0015)':'radial-gradient(ellipse at 100% 0%,#ffffff33,transparent 62%),linear-gradient(130deg,'+bankColor(name)+',#081635)'}} className={large ? 'sf-credit-art sf-credit-art-large' : 'sf-credit-art'}>{large ? <><div className="sf-plastic-title"><BankMark name={name}/><strong>{name}</strong></div><i className="sf-chip" aria-hidden="true"/><span>•••• •••• •••• {card.lastFourDigits?.slice(-4) || '未設定'}</span></> : <BankMark name={name}/>}</div>; };
   return <main className="sf-credit-center"><style>{`
 .sf-credit-center .sf-credit-summary{border-radius:22px;color:white;background:radial-gradient(ellipse at top right,#156be9,transparent 65%),linear-gradient(125deg,#071738,#073e9e);padding:20px;box-shadow:0 8px 22px #00205220}
 .sf-credit-center .sf-credit-summary p{color:#d8eaff}
@@ -106,7 +107,9 @@ export default function CreditCardCenter() {
 .sf-credit-center .sf-credit-due{color:#ffe399;border-color:#ffffff35}
 .sf-credit-center .sf-credit-art-large{width:100%;height:auto;min-height:180px;border-radius:21px;justify-content:space-between;box-shadow:0 9px 22px #02143824}
 .sf-credit-center .sf-credit-art-large strong{max-width:100%}
-.sf-credit-center .sf-credit-art:not(.sf-credit-art-large){width:44px;height:44px;border-radius:12px}
+.sf-credit-center .sf-credit-art:not(.sf-credit-art-large){width:56px;height:40px;border-radius:8px}
+.sf-credit-center .sf-credit-face{width:56px;height:40px;flex-shrink:0;border-radius:8px;object-fit:cover;display:block}
+.sf-credit-center .sf-credit-face-large{width:100%;height:auto;aspect-ratio:1.586;border-radius:21px;box-shadow:0 9px 22px #02143824}
 .sf-credit-center .sf-credit-card-row{padding:15px 12px;gap:10px;font-variant-numeric:tabular-nums}
 .sf-credit-center .sf-credit-empty{border-radius:22px;background:linear-gradient(125deg,rgb(var(--sf-primary)/.11),rgb(var(--sf-primary)/.03));padding:32px 14px}
 `}</style>
@@ -115,7 +118,7 @@ export default function CreditCardCenter() {
     {saving && <p role="status" className="mt-2 text-sm text-gray-400">帳單儲存中…</p>}
     {!selectedCard && <nav className="sf-credit-tabs" aria-label="信用卡檢視">{[['overview','總覽'],['cycles','週期'],['manage','管理']].map(([id,label]) => <button key={id} aria-pressed={tab === id} onClick={() => setParams({tab:id})}>{label}</button>)}</nav>}
     {selectedCard ? <>
-      {cardArt(selectedCard.name, selectedCard.lastFourDigits, true)}<p className="sf-credit-note">卡片幣別 · {selectedCard.currency || currency}</p>
+      {cardArt(selectedCard, true)}<p className="sf-credit-note">卡片幣別 · {selectedCard.currency || currency}</p>
       <section className="sf-credit-panel mt-4">
         <p className="text-sm">{cycle?.status === 'closed' ? '本期已繳款' : '本期待繳'}</p>{cycle && cycle.status !== 'closed' && alertBadges(cycle)}<strong className="sf-credit-amount">{cycleMoney(cycle)}</strong>
         {cycle ? <><div className="sf-credit-dates"><div><small>結帳日</small><span>{dateLabel(cycle.statementDate)}</span></div><div><small>繳款日</small><span>{dateLabel(cycle.dueDate)}</span></div></div><p className="text-sm text-gray-400 mb-4">截數月份 {cycle.yearMonth}</p>
@@ -132,18 +135,18 @@ export default function CreditCardCenter() {
     </> : tab === 'manage' ? <Suspense fallback={<p>載入管理…</p>}><Manager embedded onDone={() => setCycles(loadCycles())} /></Suspense> : <>
       {tab === 'overview' && <section className="sf-credit-panel sf-credit-summary sf-wave"><p>{unit} 待繳總額</p><strong className="sf-credit-amount">{money(sumMoney(known.map(c => c.amountDue!), unit as Currency))}</strong><p className="text-sm text-gray-400">{pending.length} 張待繳帳單 · 每種幣別獨立計算</p><div className="sf-credit-alert-summary"><span className={alertCounts.overdue ? 'text-red-400' : ''}>逾期 {alertCounts.overdue}</span><span className={alertCounts.upcoming ? 'text-amber-300' : ''}>即將到期 {alertCounts.upcoming}</span><span className={alertCounts.missing ? 'text-blue-300' : ''}>未輸入金額 {alertCounts.missing}</span></div>{pending[0]?.dueDate && <button className="sf-credit-due" onClick={() => openCard(pending[0].cardId, pending[0].id)}><CalendarDays size={18} /><span>最早到期 · {pending[0].dueDate}</span><ChevronRight size={18} /></button>}</section>}
       {tab==='overview' && featured && <button type="button" className="sf-credit-preview" aria-label={'查看卡片 '+featured.name} onClick={()=>openCard(featured.id,pending[0]?.id)}>
-        {cardArt(featured.name,featured.lastFourDigits,true)}
+        {cardArt(featured,true)}
       </button>}
       <div className="sf-credit-toolbar"><select aria-label="信用卡幣別" value={unit} onChange={e => setUnit(e.target.value)}>{units.map(u => <option key={u}>{u}</option>)}</select><span>{tab === 'overview' ? '待繳帳單按到期日排列' : '按繳款月份查看'}</span></div>
       {tab === 'cycles' ? <>
         <div className="sf-credit-month"><button aria-label="上一個月" onClick={() => changeMonth(-1)}><ChevronLeft /></button><strong>{month.replace('-', '年')}月</strong><button aria-label="下一個月" onClick={() => changeMonth(1)}><ChevronRight /></button></div>
         <div className="sf-credit-tabs" aria-label="帳單狀態">{[['all','全部'],['open','待繳'],['paid','已繳']].map(([value,label]) => <button key={value} aria-pressed={status === value} onClick={() => setStatus(value)}>{label}</button>)}</div>
-        <div className="sf-credit-timeline">{bills.map(c => { const card = creditCards.find(x => x.id === c.cardId)!; return <section key={c.id}><h2>{c.dueDate || '未設定繳款日'}</h2><button className="sf-credit-card-row" onClick={() => openCard(card.id,c.id)}>{cardArt(card.name)}<div className="flex-1 min-w-0"><strong>{card.name}</strong><small>•••• {card.lastFourDigits?.slice(-4) || '未設定'} · {cycleCurrency(c)}</small><small>截數 {c.statementDate || c.yearMonth}</small></div><div className="text-right">{c.status === 'closed' ? <small className="text-green-400">已繳</small> : alertBadges(c)}<strong>{cycleMoney(c)}</strong><small className="text-primary">查看帳單 ›</small></div></button></section>; })}</div>
+        <div className="sf-credit-timeline">{bills.map(c => { const card = creditCards.find(x => x.id === c.cardId)!; return <section key={c.id}><h2>{c.dueDate || '未設定繳款日'}</h2><button className="sf-credit-card-row" onClick={() => openCard(card.id,c.id)}>{cardArt(card)}<div className="flex-1 min-w-0"><strong>{card.name}</strong><small>•••• {card.lastFourDigits?.slice(-4) || '未設定'} · {cycleCurrency(c)}</small><small>截數 {c.statementDate || c.yearMonth}</small></div><div className="text-right">{c.status === 'closed' ? <small className="text-green-400">已繳</small> : alertBadges(c)}<strong>{cycleMoney(c)}</strong><small className="text-primary">查看帳單 ›</small></div></button></section>; })}</div>
         {!bills.length && <p className="sf-credit-empty">此月份沒有符合條件的帳單</p>}
         <aside className="sf-credit-panel mt-5"><strong>結帳日 ≠ 繳款日</strong><p className="text-sm text-gray-400 mt-2">結帳日決定本期帳單，繳款日是付款期限。未設定繳款日的帳單按截數月份顯示。</p></aside>
       </> : <>
-        {pending.map(c => { const card = creditCards.find(x => x.id === c.cardId)!; return <button className="sf-credit-card-row" key={c.id} onClick={() => openCard(card.id,c.id)}>{cardArt(card.name)}<div className="flex-1 min-w-0"><strong>{card.name}</strong><small>•••• {card.lastFourDigits?.slice(-4) || '未設定'} · {cycleCurrency(c)}</small><small>結帳 {dateLabel(c.statementDate)} · 繳款 {dateLabel(c.dueDate)}</small></div><div className="text-right">{alertBadges(c)}<strong>{cycleMoney(c)}</strong></div><ChevronRight size={18} /></button>; })}
-        {creditCards.filter(card => !pending.some(c => c.cardId === card.id)).map(card => <button className="sf-credit-card-row" key={card.id} onClick={() => openCard(card.id)}>{cardArt(card.name)}<div className="flex-1 min-w-0"><strong>{card.name}</strong><small>查看卡片與其他帳單</small></div><ChevronRight size={18} /></button>)}
+        {pending.map(c => { const card = creditCards.find(x => x.id === c.cardId)!; return <button className="sf-credit-card-row" key={c.id} onClick={() => openCard(card.id,c.id)}>{cardArt(card)}<div className="flex-1 min-w-0"><strong>{card.name}</strong><small>•••• {card.lastFourDigits?.slice(-4) || '未設定'} · {cycleCurrency(c)}</small><small>結帳 {dateLabel(c.statementDate)} · 繳款 {dateLabel(c.dueDate)}</small></div><div className="text-right">{alertBadges(c)}<strong>{cycleMoney(c)}</strong></div><ChevronRight size={18} /></button>; })}
+        {creditCards.filter(card => !pending.some(c => c.cardId === card.id)).map(card => <button className="sf-credit-card-row" key={card.id} onClick={() => openCard(card.id)}>{cardArt(card)}<div className="flex-1 min-w-0"><strong>{card.name}</strong><small>查看卡片與其他帳單</small></div><ChevronRight size={18} /></button>)}
         {!!liveCycles.filter(c => c.status === 'closed' && cycleCurrency(c) === unit).length && <button className="sf-credit-paid" onClick={() => { setStatus('paid'); setParams({tab:'cycles'}); }}><CheckCircle2 size={20} />查看已繳帳單<ChevronRight size={18} /></button>}
         {!creditCards.length && <div className="sf-credit-empty"><CardIcon size={40} /><h2>尚未新增信用卡</h2><button className="text-primary" onClick={() => setEditor('new')}>新增第一張信用卡</button></div>}
         <p className="sf-credit-note">每張卡及每期帳單保留獨立幣別，不同幣別不會合併計算。</p>

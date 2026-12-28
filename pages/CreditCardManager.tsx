@@ -11,6 +11,7 @@ import { loadCycles, upsertCycle } from '../utils/creditCardCycleStorage';
 import { writeJson, flushStorage } from '../utils/storage';
 import { Currency } from '../types';
 import { showAppAlert, showAppConfirm } from '../utils/appDialog';
+import { cardFaceImage } from '../utils/cardFaceIcon';
 
 interface CreditCardType {
     id: string;
@@ -198,9 +199,9 @@ const CreditCardManager: React.FC<{ embedded?: boolean; editId?: string; adding?
                         <div key={card.id} className="sf-panel p-4 relative group">
                             <div className="flex justify-between items-start mb-3">
                                 <div className="flex items-center gap-3">
-                                    <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-600 rounded-lg flex items-center justify-center overflow-hidden">
-                                        {card.imageUrl ? (
-                                            <img src={card.imageUrl} alt={card.name} className="w-full h-full object-contain bg-black/20" />
+                                    <div className="w-14 h-10 shrink-0 bg-gradient-to-br from-blue-500 to-purple-600 rounded-lg flex items-center justify-center overflow-hidden">
+                                        {cardFaceImage(card) ? (
+                                            <img src={cardFaceImage(card)} alt={card.name} className="w-full h-full object-cover" />
                                         ) : (
                                             <CreditCard size={20} className="text-white" />
                                         )}

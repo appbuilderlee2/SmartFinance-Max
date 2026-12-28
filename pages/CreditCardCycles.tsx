@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { cardFaceImage } from '../utils/cardFaceIcon';
 import { useNavigate } from 'react-router-dom';
 import { ChevronLeft, CheckCircle2, DollarSign, Undo2, ChevronRight, CalendarDays, PlusCircle } from 'lucide-react';
 import { useData } from '../contexts/DataContext';
@@ -203,7 +204,8 @@ const CreditCardCycles: React.FC = () => {
           return (
             <div key={card.id} className="sf-panel rounded-xl p-4 space-y-2">
               <div className="flex items-center justify-between gap-2">
-                <div className="text-gray-100 font-semibold truncate">{card.name}</div>
+                {cardFaceImage(card) && <img src={cardFaceImage(card)} alt={card.name} className="w-14 h-10 shrink-0 rounded-lg object-cover" />}
+                <div className="text-gray-100 font-semibold truncate flex-1">{card.name}</div>
 
                 <div className="flex items-center gap-2">
                   {/* Card order controls (same as CreditCardManager) */}
