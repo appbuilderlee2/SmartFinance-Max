@@ -20,10 +20,20 @@ export function cardFaceKey(name: string): string | undefined {
   return undefined;
 }
 
-// A user-set imageUrl always wins; otherwise fall back to the embedded
-// real card-face photo matched by name. Undefined = keep generic icon.
-export function cardFaceImage(card: { name: string; imageUrl?: string }): string | undefined {
-  if (card.imageUrl) return card.imageUrl;
+// Image candidates in priority order: a user-set imageUrl first (it wins
+// when it actually loads), then the embedded real card-face photo matched
+// by name. Renderers walk this list on load error so a stale custom path
+// falls back to the embedded face instead of a broken-image glyph.
+// Empty = keep generic icon.
+export function cardFaceSources(card: { name: string; imageUrl?: string }): string[] {
+  const sources: string[] = [];
+  if (card.imageUrl) sources.push(card.imageUrl);
   const key = cardFaceKey(card.name);
-  return key ? cardFaceImages[key] : undefined;
+  const embedded = key ? cardFaceImages[key] : undefined;
+  if (embedded && !sources.includes(embedded)) sources.push(embedded);
+  return sources;
+}
+
+export function cardFaceImage(card: { name: string; imageUrl?: string }): string | undefined {
+  return cardFaceSources(card)[0];
 }

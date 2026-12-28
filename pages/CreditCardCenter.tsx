@@ -10,7 +10,7 @@ import { Currency } from '../types';
 import BottomSheet from '../components/BottomSheet';
 import { flushStorage, getSaveStatus, retryStorage } from '../utils/storage';
 import { showAppConfirm } from '../utils/appDialog';
-import { cardFaceImage } from '../utils/cardFaceIcon';
+import CardFaceImage from '../components/CardFaceImage';
 
 const Manager = lazy(() => import('./CreditCardManager'));
 const dateLabel = (date?: string) => date ? date.replace(/^\d{4}-0?/, '').replace('-0', '/') .replace('-', '/') : '未設定';
@@ -98,7 +98,7 @@ export default function CreditCardCenter() {
   };
   const bills = liveCycles.filter(c => (c.dueDate?.slice(0,7) || c.yearMonth) === month && cycleCurrency(c) === unit && (status === 'all' || (status === 'paid' ? c.status === 'closed' : c.status !== 'closed'))).sort((a,b) => (a.dueDate || '9999').localeCompare(b.dueDate || '9999'));
   const featured = pending[0] ? creditCards.find(c=>c.id===pending[0].cardId) : creditCards.find(c=>(c.currency||currency)===unit);
-  const cardArt = (card: { name: string; imageUrl?: string; lastFourDigits?: string }, large = false) => { const face = cardFaceImage(card); if (face) return <img src={face} alt={card.name} className={large ? 'sf-credit-face sf-credit-face-large' : 'sf-credit-face'} />; const name = card.name; return <div style={{background:large&&/hsbc|滙豐|匯豐/i.test(name)?'conic-gradient(from 45deg at 70% 53%,#6b0015,#c5092c 12%,#570113 12%,#220610 25%,#70001b 25%,#ce0428 49%,#80001a 49%,#330412 73%,#c91539 73%,#6b0015)':'radial-gradient(ellipse at 100% 0%,#ffffff33,transparent 62%),linear-gradient(130deg,'+bankColor(name)+',#081635)'}} className={large ? 'sf-credit-art sf-credit-art-large' : 'sf-credit-art'}>{large ? <><div className="sf-plastic-title"><BankMark name={name}/><strong>{name}</strong></div><i className="sf-chip" aria-hidden="true"/><span>•••• •••• •••• {card.lastFourDigits?.slice(-4) || '未設定'}</span></> : <BankMark name={name}/>}</div>; };
+  const cardArt = (card: { name: string; imageUrl?: string; lastFourDigits?: string }, large = false) => { const name = card.name; return <CardFaceImage card={card} className={large ? 'sf-credit-face sf-credit-face-large' : 'sf-credit-face'} fallback={<div style={{background:large&&/hsbc|滙豐|匯豐/i.test(name)?'conic-gradient(from 45deg at 70% 53%,#6b0015,#c5092c 12%,#570113 12%,#220610 25%,#70001b 25%,#ce0428 49%,#80001a 49%,#330412 73%,#c91539 73%,#6b0015)':'radial-gradient(ellipse at 100% 0%,#ffffff33,transparent 62%),linear-gradient(130deg,'+bankColor(name)+',#081635)'}} className={large ? 'sf-credit-art sf-credit-art-large' : 'sf-credit-art'}>{large ? <><div className="sf-plastic-title"><BankMark name={name}/><strong>{name}</strong></div><i className="sf-chip" aria-hidden="true"/><span>•••• •••• •••• {card.lastFourDigits?.slice(-4) || '未設定'}</span></> : <BankMark name={name}/>}</div>} />; };
   return <main className="sf-credit-center"><style>{`
 .sf-credit-center .sf-credit-summary{border-radius:22px;color:white;background:radial-gradient(ellipse at top right,#156be9,transparent 65%),linear-gradient(125deg,#071738,#073e9e);padding:20px;box-shadow:0 8px 22px #00205220}
 .sf-credit-center .sf-credit-summary p{color:#d8eaff}

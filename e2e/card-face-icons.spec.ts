@@ -22,3 +22,31 @@ test('card faces render for all seven cards (fake data)', async ({ page }) => {
   await expect(page.locator('.sf-card-manager img')).toHaveCount(7);
   await page.screenshot({ path: '/tmp/card-faces-manage.png', fullPage: true });
 });
+
+test('stale custom imageUrl falls back to embedded red card face (fake data)', async ({ page }) => {
+  await page.route('**/images/cards/dahsing-myauto.png', route => route.fulfill({ status: 404, body: 'not found' }));
+  await page.addInitScript(() => {
+    localStorage.setItem('smartfinance_has_onboarded', 'true');
+    localStorage.setItem('smartfinance_creditcards', JSON.stringify([{
+      id: 'card_fake_red', name: 'HSBC Red Credit Card', annualFee: 0, cashbackType: '', expiryDate: '',
+      rewardCategories: [], currency: 'HKD', dueDay: 14, dueInNextMonth: true,
+      remindStatement: true, remindDue: true, imageUrl: '/images/cards/dahsing-myauto.png',
+    }]));
+  });
+  await page.goto('/#/cards');
+  const faces = page.locator('img[alt="HSBC Red Credit Card"]');
+  await expect(faces.first()).toBeVisible();
+  // Every rendered copy (hero + row) must end up on the embedded data URI
+  // with real pixels, never the 404 custom path / broken-image glyph.
+  await expect.poll(async () => faces.evaluateAll(imgs =>
+    imgs.map(img => ({ src: (img as HTMLImageElement).src.slice(0, 22), w: (img as HTMLImageElement).naturalWidth }))))
+    .toEqual(expect.arrayContaining([{ src: 'data:image/jpeg;base64', w: expect.any(Number) }]));
+  const states = await faces.evaluateAll(imgs =>
+    imgs.map(img => ({ src: (img as HTMLImageElement).src, w: (img as HTMLImageElement).naturalWidth })));
+  expect(states.length).toBeGreaterThan(0);
+  for (const state of states) {
+    expect(state.src.startsWith('data:image/jpeg;base64,')).toBe(true);
+    expect(state.w).toBeGreaterThan(0);
+  }
+  await page.screenshot({ path: '/tmp/card-face-red-fallback.png', fullPage: true });
+});

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cardFaceImage, cardFaceKey } from './cardFaceIcon';
+import { cardFaceImage, cardFaceKey, cardFaceSources } from './cardFaceIcon';
 import { cardFaceImages } from '../data/cardFaceIcons';
 
 describe('cardFaceKey', () => {
@@ -46,5 +46,21 @@ describe('cardFaceImage', () => {
       expect(value.startsWith('data:image/jpeg;base64,')).toBe(true);
       expect(value.length).toBeLessThan(25_000);
     }
+  });
+});
+
+describe('cardFaceSources', () => {
+  it('broken custom imageUrl falls back to the embedded face', () => {
+    // Regression: HSBC Red carried a stale relative imageUrl that 404s
+    // under the GitHub Pages subpath and showed a broken-image glyph.
+    expect(cardFaceSources({ name: 'HSBC Red Credit Card', imageUrl: '/images/cards/dahsing-myauto.png' }))
+      .toEqual(['/images/cards/dahsing-myauto.png', cardFaceImages['red']]);
+  });
+
+  it('no imageUrl means just the embedded face; unknown means none', () => {
+    expect(cardFaceSources({ name: 'Mox Bank' })).toEqual([cardFaceImages['mox']]);
+    expect(cardFaceSources({ name: 'Unknown Card' })).toEqual([]);
+    expect(cardFaceSources({ name: 'Unknown Card', imageUrl: 'https://example.com/x.png' }))
+      .toEqual(['https://example.com/x.png']);
   });
 });
